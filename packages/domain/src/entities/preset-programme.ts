@@ -1,11 +1,26 @@
 /**
- * Preset programmes (spec v2 §9.3, §10.1): fixed sessions of slots, each an
+ * Programmes (spec v2 §9.3, §10.1): fixed sessions of slots, each an
  * exercise with sets and a rep (or seconds) range, optionally paired into a
  * superset. Sessions follow a rotation rather than the calendar: the next
  * one due is the one after the last you trained (DECISIONS.md D-011).
+ *
+ * One shape for both preset and generated programmes (S-010) — `source`
+ * is the only thing that tells them apart. `goal`/`emphasis`/
+ * `trainingStatusTarget` reuse the same vocabularies as the needs profile
+ * (entities/needs-profile.ts) that a generated programme is built from, so
+ * the two line up without a translation layer. `deload_rule`/
+ * `light_day_rule`/a per-class progression strategy from §9.3 are
+ * deliberately not here yet — those mechanisms don't exist until S-017
+ * and Phase 2, and a placeholder field for a rule that doesn't exist
+ * would be speculative.
  */
 
+import type { Emphasis, NeedsGoal, NeedsProfile, TrainingStatus } from "./needs-profile.js";
 import type { ExerciseClass } from "./exercise.js";
+
+/** Whether a programme was hand-authored or produced by the generator (§9.3). */
+export const PROGRAMME_SOURCES = ["preset", "generated"] as const;
+export type ProgrammeSource = (typeof PROGRAMME_SOURCES)[number];
 
 /** Inclusive range of reps, or seconds for a timed exercise. `min === max` is a fixed target. */
 export interface TargetRange {
@@ -37,7 +52,15 @@ export interface PresetSession {
 export interface PresetProgramme {
   id: string;
   name: string;
-  goal: string;
+  source: ProgrammeSource;
+  goal: NeedsGoal;
+  /** Unlike `NeedsProfile.emphasis` (one, optional), a programme may carry several — Preset 1 has three (§10.1). */
+  emphasis?: Emphasis[];
+  trainingStatusTarget?: TrainingStatus;
+  /** Plain-language reasons for the programme's choices (§9.3) — populated by the generator; empty for a hand-authored preset. */
+  explanations?: string[];
+  /** The needs profile a generated programme was built from (§9.3) — absent for a preset. */
+  generationInputs?: NeedsProfile;
   /** In rotation order. */
   sessions: PresetSession[];
 }
