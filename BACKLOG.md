@@ -88,7 +88,7 @@ _Spec §12 Phase 1 item 12, §14 decision 8. Breakdown approved 2026-10-26; answ
 - Notes: **schema change** (a needs-profile table). The AI chat (item 11) fills in the same profile later. The AI only collects and structures; it never generates (§4.1).
 - Done when: you can enter, save, reload and edit your needs profile.
 
-### S-009 · Library additions for the generator — status: in-review (PR #19)
+### S-009 · Library additions for the generator — status: done (PR #19)
 - Epic: R-01 (item 1, part) · Spec: §10.2, §9.1, §6.6
 - Screens: Exercises list
 - Design-first: no
@@ -208,3 +208,13 @@ _Spec §5.1, §5.2, §6.6, §12 Phase 1 items 9, 10 and 13; decision 9 (D-018). 
 - PR #7 · Agent workflow scaffolding, roadmap and CI (`chore/agent-workflow-scaffolding`)
 - PR #8 · S-001 Exercise library in the new shape (`feature/library-v2`)
 - PR #9 · S-002 Your weights move out of the library (`feature/user-weights`)
+- PR #10 · S-003 New exercises for Preset Programme 1 (`feature/preset-library`)
+- PR #11 · Park the History screen, data capture unchanged (`chore/park-history`) — relates to S-007
+- PR #12 · S-004 Preset Programme 1 replaces today's Strength session (`feature/preset-programme`)
+- PR #13 · S-005 Progression becomes a nudge (`feature/progression-nudge`)
+- PR #14 · S-006 kg or lb in Settings (`feature/weight-units`)
+- PR #15 · chore: Phase 1 plan — scoped generator, home conversation, check-ins (`chore/generator-in-mvp`)
+- PR #16 · S-008 Your training needs profile (`feature/needs-profile`)
+- PR #17 · S-015 Setup conversation on Home (`feature/setup-conversation`)
+- PR #18 · S-016 Daily check-in on Home (`feature/check-in`)
+- PR #19 · S-009 Library additions for the generator (`feature/library-expansion`)
