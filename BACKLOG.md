@@ -96,7 +96,7 @@ _Spec §12 Phase 1 item 12, §14 decision 8. Breakdown approved 2026-10-26; answ
 - Notes: dumbbell, bodyweight and bar-friendly exercises so every pattern has options: goblet squat, DB Romanian deadlift, glute bridge (+ single-leg), reverse lunge, step-up, dead bug, side plank, push-up progression, pull-up, chin-up, negative and band-assisted pull-up, and so on. Light alternatives wherever one exists. Classic Circuit and Strength stay on their own lists (D-012). Data only, no schema change.
 - Done when: a dumbbells-only or knee-limited profile has an option for every pattern the library can reasonably cover.
 
-### S-010 · Programme model and the rule checker — status: in-progress
+### S-010 · Programme model and the rule checker — status: in-review (PR #22)
 - Epic: R-01 (item 12) · Spec: §9.3, §6.4
 - Screens: none
 - Design-first: no
