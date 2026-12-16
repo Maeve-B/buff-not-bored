@@ -86,6 +86,7 @@ export function toLoggedWorkoutInput(snapshot: WorkoutSnapshot): LoggedWorkoutIn
     dateIso: snapshot.dateIso,
     programmeId: snapshot.programmeId,
     scheduledWorkoutId: snapshot.scheduledWorkoutId,
+    isLightDay: snapshot.session.isLightDay,
     exercises: snapshot.session.exercises.map(strengthExerciseToLoggedExercise),
   };
 }

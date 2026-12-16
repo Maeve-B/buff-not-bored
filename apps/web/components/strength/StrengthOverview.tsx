@@ -15,7 +15,9 @@ import { LastTimeNudge } from "./LastTimeNudge";
 export function StrengthOverview() {
   const session = useStrengthStore((s) => s.session);
   const sessionId = useStrengthStore((s) => s.sessionId);
+  const isLightDay = useStrengthStore((s) => s.isLightDay);
   const chooseSession = useStrengthStore((s) => s.chooseSession);
+  const toggleLightDay = useStrengthStore((s) => s.toggleLightDay);
   const startWorkout = useStrengthStore((s) => s.startWorkout);
 
   const plan = strengthSessionPlan(sessionId);
@@ -50,7 +52,20 @@ export function StrengthOverview() {
           })}
         </div>
 
-        <Button size="lg" onClick={startWorkout} className="mt-6 w-full">
+        {/* Proposed, not designed (§6.6) — a working skeleton only. */}
+        <button
+          type="button"
+          role="switch"
+          aria-checked={isLightDay}
+          onClick={toggleLightDay}
+          className={`mt-4 w-full rounded-lg border px-3 py-2 text-sm font-semibold ${
+            isLightDay ? "border-accent-600 bg-accent-50 text-accent-700" : "border-slate-200 text-slate-600 active:bg-slate-100"
+          }`}
+        >
+          Light day {isLightDay ? "on" : "off"}
+        </button>
+
+        <Button size="lg" onClick={startWorkout} className="mt-4 w-full">
           Start Workout
         </Button>
       </Card>

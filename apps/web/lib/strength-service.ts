@@ -5,6 +5,7 @@
  */
 
 import {
+  applyLightDay,
   applyStartingWeight,
   buildPresetStrengthSession,
   EXERCISES,
@@ -40,9 +41,10 @@ export function nextStrengthSessionId(sessionId: string | undefined): string {
   return nextPresetSession(STRENGTH_PROGRAMME, sessionId).id;
 }
 
-/** One of the programme's sessions, built and prescribed your weights. */
-export function buildStrengthSession(sessionId: string, currentWeights: CurrentWeights = {}): StrengthSession {
-  return buildPresetStrengthSession(EXERCISES, strengthSessionPlan(sessionId), { currentWeights });
+/** One of the programme's sessions, built and prescribed your weights — lightened first (§6.6) if `isLightDay`. */
+export function buildStrengthSession(sessionId: string, currentWeights: CurrentWeights = {}, isLightDay = false): StrengthSession {
+  const plan = strengthSessionPlan(sessionId);
+  return buildPresetStrengthSession(EXERCISES, isLightDay ? applyLightDay(plan, EXERCISES) : plan, { currentWeights, isLightDay });
 }
 
 
@@ -91,6 +93,7 @@ export function logStrengthSet(
   input: StrengthSetLogInput,
 ): StrengthSession {
   return {
+    ...session,
     exercises: session.exercises.map((strengthExercise) => {
       if (strengthExercise.exercise.id !== exerciseId) return strengthExercise;
       return {

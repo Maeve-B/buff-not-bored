@@ -17,8 +17,10 @@ import { useWeightUnit } from "@/lib/weight-unit";
 export function LastTimeNudge({ strengthExercise, compact = false }: { strengthExercise: StrengthExercise; compact?: boolean }) {
   const last = useStrengthStore((s) => s.lastTime[strengthExercise.exercise.id]);
   const workoutId = useStrengthStore((s) => s.workoutId);
+  const isLightDay = useStrengthStore((s) => s.isLightDay);
   const unit = useWeightUnit();
-  if (!last || last.workoutId === workoutId) return null;
+  // A light day never shows the nudge, whatever last time says (§6.6).
+  if (isLightDay || !last || last.workoutId === workoutId) return null;
 
   const readiness = readinessFromLastTime(strengthExercise, last);
   if (!readiness) return null;

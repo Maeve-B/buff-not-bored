@@ -147,6 +147,7 @@ describe("Classic Strength and Circuit select the same exercises from the same t
 describe("applyStartingWeight (first use, §10.1)", () => {
   const blank = buildDefaultStrengthSession(EXERCISES);
   const firstSetLogged: StrengthSession = {
+    isLightDay: blank.isLightDay,
     exercises: blank.exercises.map((se) =>
       se.exercise.id === "squats"
         ? { ...se, sets: se.sets.map((set, i) => (i === 0 ? { ...set, actualWeight: 20.25, actualReps: 5, completed: true } : set)) }
@@ -188,6 +189,7 @@ describe("prescribeStrengthWeights", () => {
   it("in a workout in progress, fills a blank exercise's unlogged sets but leaves existing prescriptions alone", () => {
     const started = buildDefaultStrengthSession(EXERCISES, { currentWeights: { squats: 20 } });
     const withLoggedDeadlift: StrengthSession = {
+      isLightDay: started.isLightDay,
       exercises: started.exercises.map((se) =>
         se.exercise.id === "deadlifts"
           ? { ...se, sets: se.sets.map((set, i) => (i === 0 ? { ...set, actualWeight: 50, actualReps: 5, completed: true } : set)) }

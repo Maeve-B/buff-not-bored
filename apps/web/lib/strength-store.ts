@@ -42,6 +42,8 @@ interface StrengthAppData {
   session: StrengthSession;
   /** Your weights, loaded by the page from the server; first-use weights are added here as you log them. */
   currentWeights: CurrentWeights;
+  /** Mirrors `session.isLightDay` for convenience — kept in sync wherever the session is rebuilt. */
+  isLightDay: boolean;
   status: WorkoutStatus;
   startedAt?: number;
   completedAt?: number;
@@ -63,6 +65,8 @@ interface StrengthAppActions {
   applyNextSession: (sessionId: string) => void;
   /** Picks one of the programme's sessions before starting. */
   chooseSession: (sessionId: string) => void;
+  /** Switches today's session to/from a light day (§6.6) — only while it hasn't started. */
+  toggleLightDay: () => void;
   startWorkout: () => void;
   logSet: (exerciseId: string, setNumber: number, input: StrengthSetLogInput) => void;
   completeWorkout: () => void;
@@ -71,13 +75,18 @@ interface StrengthAppActions {
 
 type StrengthAppState = StrengthAppData & StrengthAppActions;
 
-function freshData(currentWeights: CurrentWeights = {}, sessionId = nextStrengthSessionId(undefined)): StrengthAppData {
+function freshData(
+  currentWeights: CurrentWeights = {},
+  sessionId = nextStrengthSessionId(undefined),
+  isLightDay = false,
+): StrengthAppData {
   return {
     workoutId: crypto.randomUUID(),
     sessionId,
     sessionChosen: false,
-    session: buildStrengthSession(sessionId, currentWeights),
+    session: buildStrengthSession(sessionId, currentWeights, isLightDay),
     currentWeights,
+    isLightDay,
     status: "idle",
     startedAt: undefined,
     completedAt: undefined,
@@ -199,13 +208,20 @@ export const useStrengthStore = create<StrengthAppState>((set, get) => {
     applyNextSession: (sessionId) =>
       set((state) => {
         if (state.status !== "idle" || state.sessionChosen || state.sessionId === sessionId) return {};
-        return { sessionId, session: buildStrengthSession(sessionId, state.currentWeights) };
+        return { sessionId, session: buildStrengthSession(sessionId, state.currentWeights, state.isLightDay) };
       }),
 
     chooseSession: (sessionId) =>
       set((state) => {
         if (state.status !== "idle") return {};
-        return { sessionId, sessionChosen: true, session: buildStrengthSession(sessionId, state.currentWeights) };
+        return { sessionId, sessionChosen: true, session: buildStrengthSession(sessionId, state.currentWeights, state.isLightDay) };
+      }),
+
+    toggleLightDay: () =>
+      set((state) => {
+        if (state.status !== "idle") return {};
+        const isLightDay = !state.isLightDay;
+        return { isLightDay, session: buildStrengthSession(state.sessionId, state.currentWeights, isLightDay) };
       }),
 
     startWorkout: () => {
@@ -252,8 +268,9 @@ export const useStrengthStore = create<StrengthAppState>((set, get) => {
       set((state) => {
         const advanced = hasLoggedSet(state.session);
         const sessionId = advanced ? nextStrengthSessionId(state.sessionId) : state.sessionId;
-        // Only a finished session counts as "last time", as on the server.
-        const finished = state.status === "completed" ? lastTimeFrom(state.workoutId, todayIso(), state.session) : {};
+        // Only a finished, non-light-day session counts as "last time" (§6.6: a light day never seeds a future nudge either).
+        const finished =
+          state.status === "completed" && !state.session.isLightDay ? lastTimeFrom(state.workoutId, todayIso(), state.session) : {};
         const lastTimeThisTab = { ...state.lastTimeThisTab, ...finished };
         return {
           ...freshData(state.currentWeights, sessionId),

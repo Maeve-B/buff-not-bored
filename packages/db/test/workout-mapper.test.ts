@@ -68,6 +68,15 @@ describe("toWorkoutUpsertInput", () => {
     expect(update.exercises).toHaveProperty("deleteMany");
     expect(update.exercises).toHaveProperty("create");
   });
+
+  it("defaults isLightDay to false, and carries through true when given (§6.6)", () => {
+    const { create: defaulted } = toWorkoutUpsertInput("workout-1", { ...input, isLightDay: undefined });
+    expect(defaulted.isLightDay).toBe(false);
+
+    const { create, update } = toWorkoutUpsertInput("workout-1", { ...input, isLightDay: true });
+    expect(create.isLightDay).toBe(true);
+    expect(update.isLightDay).toBe(true);
+  });
 });
 
 describe("toDomainLoggedWorkout", () => {
@@ -82,6 +91,7 @@ describe("toDomainLoggedWorkout", () => {
     scheduledWorkoutId: "w1-mon",
     createdAt: new Date("2026-09-28T18:00:00.000Z"),
     updatedAt: new Date("2026-09-28T18:00:00.000Z"),
+    isLightDay: true,
     exercises: [
       {
         id: "we-1",
@@ -134,5 +144,10 @@ describe("toDomainLoggedWorkout", () => {
   it("formats dateIso back as a plain ISO date, not a full timestamp", () => {
     const record = toDomainLoggedWorkout(fakeRow);
     expect(record.dateIso).toBe("2026-09-28");
+  });
+
+  it("maps isLightDay straight off the row (§6.6)", () => {
+    const record = toDomainLoggedWorkout(fakeRow);
+    expect(record.isLightDay).toBe(true);
   });
 });
