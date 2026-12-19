@@ -114,6 +114,7 @@ export {
 
 export {
   checkProgramme,
+  isEligible as isExerciseEligible,
   type ProgrammeCheckConstraints,
   type ProgrammeCheckResult,
   type RuleViolation,

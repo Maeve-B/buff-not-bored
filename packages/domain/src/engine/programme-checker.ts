@@ -16,10 +16,12 @@
  * (dead hang and scapular pull-up are isolation and don't cover vertical
  * pull, for the same reason).
  *
- * Rule 4 ("respect avoids and limitation tags", §6.4) covers two distinct
- * constraints: explicit per-exercise avoids (needs profile §6.1, D-017)
- * and joint/region limitation tags — both go through `isEligible`, so an
- * avoided exercise is also never offered as a coverage candidate.
+ * Rule 4 ("respect avoids and limitation tags", §6.4) covers three
+ * constraints in practice, all enforced through `isEligible`: explicit
+ * per-exercise avoids (needs profile §6.1, D-017), joint/region
+ * limitation tags, and equipment the given constraints don't include —
+ * an avoided, limited or equipment-ineligible exercise is never offered
+ * as a coverage candidate either.
  *
  * A slot whose exerciseId doesn't resolve against the given library is a
  * data-integrity problem (an unknown or mistyped id), not something to
@@ -30,12 +32,20 @@
 import type { Exercise, GymEquipment, JointStressTag, PrimaryPattern } from "../entities/exercise.js";
 import type { PresetProgramme, PresetSession, PresetSlot } from "../entities/preset-programme.js";
 
-/** Hip thrust/glute bridge (hip_extension) is hip-dominant, same bucket as hinge. */
-const LOWER_BODY_PATTERNS: readonly PrimaryPattern[] = ["squat", "hinge", "hip_extension"];
-const PUSH_PATTERNS: readonly PrimaryPattern[] = ["horizontal_push", "vertical_push"];
-const PULL_PATTERNS: readonly PrimaryPattern[] = ["horizontal_pull", "vertical_pull"];
+/**
+ * Hip thrust/glute bridge (hip_extension) is hip-dominant, and lunges/
+ * split squats/step-ups (lunge_unilateral) are knee-dominant — both are
+ * lower-body, same bucket as squat/hinge (spec §3's movement-pattern
+ * list groups all four together). Exported alongside the other pattern
+ * buckets and `isEligible` so the generator (S-011) can build towards
+ * the same §6.4 buckets this checker verifies against, rather than a
+ * second, possibly-diverging copy.
+ */
+export const LOWER_BODY_PATTERNS: readonly PrimaryPattern[] = ["squat", "hinge", "hip_extension", "lunge_unilateral"];
+export const PUSH_PATTERNS: readonly PrimaryPattern[] = ["horizontal_push", "vertical_push"];
+export const PULL_PATTERNS: readonly PrimaryPattern[] = ["horizontal_pull", "vertical_pull"];
 /** §9.1 has no single "core" pattern — any of these counts, per rule 3. */
-const CORE_PATTERNS: readonly PrimaryPattern[] = ["anti_extension", "anti_rotation", "lateral_flexion", "rotation"];
+export const CORE_PATTERNS: readonly PrimaryPattern[] = ["anti_extension", "anti_rotation", "lateral_flexion", "rotation"];
 
 interface PatternBucket {
   name: string;
@@ -95,7 +105,8 @@ export interface ProgrammeCheckResult {
   explainedGaps: ExplainedGap[];
 }
 
-function isEligible(exercise: Exercise, constraints: ProgrammeCheckConstraints): boolean {
+/** Whether `exercise` respects the given equipment, limitations and avoids (§6.4 rule 4) — shared with the generator (S-011). */
+export function isEligible(exercise: Exercise, constraints: ProgrammeCheckConstraints): boolean {
   if (constraints.equipment && !exercise.equipmentNeeded.every((item) => constraints.equipment!.includes(item))) {
     return false;
   }
