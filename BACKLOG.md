@@ -113,12 +113,13 @@ _Spec §12 Phase 1 item 12, §14 decision 8. Breakdown approved 2026-10-26; answ
 - Notes (S-009 review): count only compound exercises when checking pattern coverage (dead hang and scapular pull-up are filed under vertical pull but don't cover it).
 - Done when: the required tests pass, and Maeve's generated programme reads as sensible next to Preset 1.
 
-### S-012 · Your programme: one at a time — status: todo
+### S-012 · Your programme: one at a time — status: in-review (PR #24, stacked on #22)
 - Epic: R-01 (item 12) · Spec: §9.3, §5.4
 - Screens: Strength overview (shows your programme's name)
 - Design-first: no
-- Depends on: S-010
-- Notes: **schema change** (your programme, stored). You always have exactly one programme, Preset 1 by default; accepting a generated one replaces it (D-019). Replaced versions are kept for history and progress but can't be switched back to from a list. Edits are limited to regenerate and swap-a-slot. Strength runs your programme with the same next-due rotation (D-011).
+- Depends on: S-010 (PR #22, not yet merged — this PR stacks on it, same as #23)
+- Notes: **schema change** (your programme, stored — approved by Maeve 2026-12-19). You always have exactly one programme, Preset 1 by default; accepting a generated one replaces it (D-019). Replaced versions are kept for history and progress but can't be switched back to from a list. Edits are limited to regenerate and swap-a-slot (not built yet — no screen calls `acceptProgramme` until S-013). Strength runs your programme with the same next-due rotation (D-011).
+- Notes (review): the session picker's grid now sizes to the active programme's session count (2–4) instead of a fixed 3, and its button labels can collide for non-weekday session names (e.g. "Day 1"/"Day 2" both show "Day") — flagged for Maeve, not fixed, since the picker is already proposed-not-designed.
 - Done when: accepting a new programme changes what Strength offers; what you've already logged is untouched; Preset 1 still works exactly as before.
 
 ### S-013 · Review your generated programme — status: todo

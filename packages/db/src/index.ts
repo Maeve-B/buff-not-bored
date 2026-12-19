@@ -28,6 +28,7 @@ export {
   clearNeedsConversationDraft,
 } from "./repositories/needs-conversation-repository.js";
 export { getNeedsProfile, saveNeedsProfile } from "./repositories/needs-profile-repository.js";
+export { getActiveProgramme, acceptProgramme } from "./repositories/programme-repository.js";
 export { getAppSettings, saveWeightUnit, type AppSettings } from "./repositories/settings-repository.js";
 export { upsertExercise, findExerciseById, listExercises } from "./repositories/exercise-repository.js";
 export {

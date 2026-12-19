@@ -319,3 +319,44 @@ model CheckIn {
 
   @@map("check_ins")
 }
+
+/// Your programme (S-012, §9.3): one shape for the hand-authored preset and
+/// anything the generator (S-011) produces. You always have exactly one
+/// ACTIVE programme; accepting a new one replaces it (D-019). Replaced rows
+/// are kept for history and progress, but nothing reads them back as a
+/// programme to switch to — there's no "pick an old one again" feature.
+///
+/// Preset Programme 1 itself is NOT seeded into this table: it stays
+/// code-defined data in packages/domain, exactly as before S-012. When no
+/// row here is active, Strength falls back to it directly — so nothing
+/// changes for anyone until a generated programme is actually accepted.
+/// `sessions`/`explanations`/`generationInputs` are the programme's own
+/// JSON-shaped fields (packages/domain's PresetProgramme) — not modelled
+/// as relations, since nothing queries into them from SQL today (same
+/// reasoning as `WorkoutExercise.adjustments`, Json already elsewhere).
+model Programme {
+  id       String   @id @default(cuid())
+  name     String
+  /// "preset" | "generated" (packages/domain ProgrammeSource)
+  source   String
+  /// "strength" | "hypertrophy" | "general_fitness" (packages/domain NeedsGoal)
+  goal     String
+  emphasis String[] @default([])
+  trainingStatusTarget String?
+  explanations         String[] @default([])
+  /// The needs profile (packages/domain NeedsProfile) a generated programme was built from. Absent for a preset.
+  generationInputs Json?
+  /// PresetSession[] (packages/domain), stored as-is.
+  sessions Json
+
+  /// Exactly one row has isActive true at a time — enforced at the
+  /// application layer (acceptProgramme), not a DB constraint: Postgres
+  /// has no native "at most one true" check without a partial unique
+  /// index, and this table is small and single-user, so the extra DDL
+  /// isn't worth it yet.
+  isActive   Boolean   @default(true)
+  replacedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@map("programmes")
+}
