@@ -120,3 +120,5 @@ export {
   type RuleViolation,
   type ExplainedGap,
 } from "./engine/programme-checker.js";
+
+export { generateProgramme } from "./engine/programme-generator.js";
