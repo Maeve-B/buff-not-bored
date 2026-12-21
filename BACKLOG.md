@@ -104,7 +104,7 @@ _Spec §12 Phase 1 item 12, §14 decision 8. Breakdown approved 2026-10-26; answ
 - Notes: one shape for preset and generated programmes (sessions → slots, source, goal, explanations). An automatic checker for every §6.4 hard rule; a weekly pattern that's impossible for your equipment or limitations counts as an explained gap (D-016).
 - Done when: Preset Programme 1 is expressed in the shared shape and passes the checker.
 
-### S-011 · The generator — status: todo
+### S-011 · The generator — status: in-review (PR #23, stacked on #22)
 - Epic: R-01 (item 12) · Spec: §6.1–§6.6, §4.1, §9.3
 - Screens: none
 - Design-first: no
@@ -155,13 +155,14 @@ _Spec §5.1, §5.2, §6.6, §12 Phase 1 items 9, 10 and 13; decision 9 (D-018). 
 - Notes: **schema change** (check-in answers saved with the day's workout, §9.4). Optional: one tap each, and skippable.
 - Done when: a returning user is checked in on Home, and the answers are saved with that day's workout.
 
-### S-017 · Light day — status: todo
+### S-017 · Light day — status: in-progress (built, review pack ready, PR not yet opened)
 - Epic: R-01 (item 5) · Spec: §6.6, §9.4
 - Screens: Strength overview (a light-day switch), skeleton
 - Design-first: partly (set logging stays a skeleton)
 - Depends on: nothing
 - Notes: **schema change** (a light-day flag on the workout). Each exercise becomes its light alternative, or keeps the same exercise with one fewer set (D-016). Light days never trigger "ready to go up".
 - Notes (S-009): look light alternatives up in the whole library (EXERCISES); they can point beyond the classic 33.
+- Notes (2026-12-21): built on `feature/light-day` (off `origin/main`, not stacked), visual review pack already in `reviews/light-day/`. Waiting on Maeve to say go-ahead to open the PR.
 - Done when: any Strength session can be switched to a light day before starting, and a light day never shows "ready to go up".
 
 ### S-018 · Adapting from your check-in — status: todo
