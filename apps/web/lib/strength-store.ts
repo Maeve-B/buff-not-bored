@@ -9,7 +9,7 @@
  * snapshot/save-queue/local-fallback pattern applies here identically.
  */
 
-import type { CurrentWeights, LastTimeOnExercise, StrengthSession } from "@buff-not-bored/domain";
+import type { CurrentWeights, LastTimeOnExercise, PresetProgramme, StrengthSession } from "@buff-not-bored/domain";
 import { countCompletedSets, hasLoggedSet, isSetLogged } from "@buff-not-bored/domain";
 import { create } from "zustand";
 import { persistWorkoutSnapshot } from "./actions/save-workout";
@@ -35,6 +35,8 @@ type PersistableStatus = "in_progress" | "completed";
 
 interface StrengthAppData {
   workoutId: string;
+  /** Your active programme (S-012) — Preset Programme 1 until the page's load replaces it, and whenever nothing's been accepted. */
+  programme: PresetProgramme;
   /** Which of the programme's sessions this is, e.g. "monday". */
   sessionId: string;
   /** True once you've picked a session yourself, or the rotation moved on in this tab, so the page's suggestion no longer replaces it. */
@@ -59,6 +61,8 @@ interface StrengthAppData {
 interface StrengthAppActions {
   applyCurrentWeights: (weights: CurrentWeights) => void;
   applyLastTime: (lastTime: Record<string, LastTimeOnExercise>) => void;
+  /** The server's active programme (S-012). Applied only before you start — once a workout is under way, you keep running the programme it started on. */
+  applyProgramme: (programme: PresetProgramme) => void;
   /** The session the rotation says is due. Applied only before you start, and only if you haven't picked one. */
   applyNextSession: (sessionId: string) => void;
   /** Picks one of the programme's sessions before starting. */
@@ -71,12 +75,17 @@ interface StrengthAppActions {
 
 type StrengthAppState = StrengthAppData & StrengthAppActions;
 
-function freshData(currentWeights: CurrentWeights = {}, sessionId = nextStrengthSessionId(undefined)): StrengthAppData {
+function freshData(
+  programme: PresetProgramme = STRENGTH_PROGRAMME,
+  currentWeights: CurrentWeights = {},
+  sessionId: string = nextStrengthSessionId(programme, undefined),
+): StrengthAppData {
   return {
     workoutId: crypto.randomUUID(),
+    programme,
     sessionId,
     sessionChosen: false,
-    session: buildStrengthSession(sessionId, currentWeights),
+    session: buildStrengthSession(programme, sessionId, currentWeights),
     currentWeights,
     status: "idle",
     startedAt: undefined,
@@ -132,11 +141,11 @@ function buildSnapshot(state: StrengthAppData, status: PersistableStatus): Stren
   return {
     id: state.workoutId,
     dateIso: new Date().toISOString(),
-    workoutName: strengthWorkoutName(state.sessionId),
+    workoutName: strengthWorkoutName(state.programme, state.sessionId),
     workoutType: "classic_strength",
     status,
     session: state.session,
-    programmeId: STRENGTH_PROGRAMME.id,
+    programmeId: state.programme.id,
     scheduledWorkoutId: state.sessionId,
   };
 }
@@ -196,16 +205,22 @@ export const useStrengthStore = create<StrengthAppState>((set, get) => {
 
     applyLastTime: (lastTime) => set((state) => ({ lastTime: newerOf(lastTime, state.lastTimeThisTab) })),
 
+    applyProgramme: (programme) =>
+      set((state) => {
+        if (state.status !== "idle" || state.programme.id === programme.id) return {};
+        return { programme, sessionChosen: false, session: buildStrengthSession(programme, state.sessionId, state.currentWeights) };
+      }),
+
     applyNextSession: (sessionId) =>
       set((state) => {
         if (state.status !== "idle" || state.sessionChosen || state.sessionId === sessionId) return {};
-        return { sessionId, session: buildStrengthSession(sessionId, state.currentWeights) };
+        return { sessionId, session: buildStrengthSession(state.programme, sessionId, state.currentWeights) };
       }),
 
     chooseSession: (sessionId) =>
       set((state) => {
         if (state.status !== "idle") return {};
-        return { sessionId, sessionChosen: true, session: buildStrengthSession(sessionId, state.currentWeights) };
+        return { sessionId, sessionChosen: true, session: buildStrengthSession(state.programme, sessionId, state.currentWeights) };
       }),
 
     startWorkout: () => {
@@ -231,7 +246,7 @@ export const useStrengthStore = create<StrengthAppState>((set, get) => {
       const entry: CompletedStrengthWorkout = {
         id: state.workoutId,
         dateIso: new Date(completedAt).toISOString(),
-        workoutName: strengthWorkoutName(state.sessionId),
+        workoutName: strengthWorkoutName(state.programme, state.sessionId),
         workoutType: "classic_strength",
         durationMs: completedAt - (state.startedAt ?? completedAt),
         totalSets: total,
@@ -251,12 +266,12 @@ export const useStrengthStore = create<StrengthAppState>((set, get) => {
     startNewWorkout: () =>
       set((state) => {
         const advanced = hasLoggedSet(state.session);
-        const sessionId = advanced ? nextStrengthSessionId(state.sessionId) : state.sessionId;
+        const sessionId = advanced ? nextStrengthSessionId(state.programme, state.sessionId) : state.sessionId;
         // Only a finished session counts as "last time", as on the server.
         const finished = state.status === "completed" ? lastTimeFrom(state.workoutId, todayIso(), state.session) : {};
         const lastTimeThisTab = { ...state.lastTimeThisTab, ...finished };
         return {
-          ...freshData(state.currentWeights, sessionId),
+          ...freshData(state.programme, state.currentWeights, sessionId),
           sessionChosen: advanced,
           history: state.history,
           lastTimeThisTab,
