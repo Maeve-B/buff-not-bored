@@ -15,14 +15,13 @@
 - Done when: <one or two observable outcomes>
 ```
 
-## Needs your decision
-### S-007 · History screen — status: needs-decision
+### S-007 · History screen — status: todo (unblocked 2026-12-21: Maeve said go minimal effort, get it working, fix later)
 - Epic: R-01 (item 8, History half) · Spec: §5.8
-- Screens: History (none to be built for now)
-- Design-first: yes
-- Depends on: Maeve's UX decision
-- Notes: UX under review by Maeve — possible overlap with Progress. Data capture unaffected. Logging still records sessions, programmes, and exercises done, skipped and swapped. The Progress half of R-01 item 8 is unchanged.
-- Done when: Maeve decides the History UX (or folds it into Progress).
+- Screens: History
+- Design-first: yes. Working skeleton only, least effort of tonight's slices.
+- Depends on: nothing
+- Notes: possible overlap with Progress, left unresolved per Maeve (minimal effort for now). Data capture unaffected. Logging still records sessions, programmes, and exercises done, skipped and swapped. The Progress half of R-01 item 8 is unchanged.
+- Done when: a plain, working History screen lists past sessions.
 
 ## Now (epic R-00 · Phase 0 — Clean-up)
 _Breakdown approved 2026-10-18. Decisions D-002–D-006._
@@ -104,7 +103,7 @@ _Spec §12 Phase 1 item 12, §14 decision 8. Breakdown approved 2026-10-26; answ
 - Notes: one shape for preset and generated programmes (sessions → slots, source, goal, explanations). An automatic checker for every §6.4 hard rule; a weekly pattern that's impossible for your equipment or limitations counts as an explained gap (D-016).
 - Done when: Preset Programme 1 is expressed in the shared shape and passes the checker.
 
-### S-011 · The generator — status: in-review (PR #23 merged, but into a branch that itself merged into main *before* #23 landed on it — so the generator isn't in main yet; it rides along with #24, which already contains it)
+### S-011 · The generator — status: done (PR #24; #23 merged into an orphaned branch, carried into main by #24 instead)
 - Epic: R-01 (item 12) · Spec: §6.1–§6.6, §4.1, §9.3
 - Screens: none
 - Design-first: no
@@ -114,7 +113,7 @@ _Spec §12 Phase 1 item 12, §14 decision 8. Breakdown approved 2026-10-26; answ
 - Notes (review): "general fitness" has no §6.3 row of its own — treated as hypertrophy's rep range and double progression, the closest existing row (D-024). No splits yet even at 4 days/week: needs-profile.ts's Phase 1 scope is full body only, and collects no split preference to generate one from.
 - Done when: the required tests pass, and Maeve's generated programme reads as sensible next to Preset 1.
 
-### S-012 · Your programme: one at a time — status: in-review (PR #24)
+### S-012 · Your programme: one at a time — status: done (PR #24)
 - Epic: R-01 (item 12) · Spec: §9.3, §5.4
 - Screens: Strength overview (shows your programme's name)
 - Design-first: no
@@ -123,7 +122,7 @@ _Spec §12 Phase 1 item 12, §14 decision 8. Breakdown approved 2026-10-26; answ
 - Notes (review): the session picker's grid now sizes to the active programme's session count (2–4) instead of a fixed 3. Its button labels used to collide for non-weekday session names (e.g. "Day 1"/"Day 2" both showed "Day"); per Maeve's feedback (2026-12-21), it now shows the full label at a smaller size instead of truncating to 3 letters.
 - Done when: accepting a new programme changes what Strength offers; what you've already logged is untouched; Preset 1 still works exactly as before.
 
-### S-013 · Review your generated programme — status: in-review (PR #26, stacked on #24)
+### S-013 · Review your generated programme — status: done (PR #26)
 - Epic: R-01 (item 12) · Spec: §12 Phase 1 item 12 (review step), §9.3
 - Screens: review screen: sessions, slots, explanations; accept / regenerate
 - Design-first: yes. Working skeleton only, then stop for Maeve's design.
@@ -131,7 +130,7 @@ _Spec §12 Phase 1 item 12, §14 decision 8. Breakdown approved 2026-10-26; answ
 - Notes (review, D-026): "Regenerate" re-runs the deterministic generator, so it gives back the same programme unless your training needs changed — flagged as a question for Maeve, since a real "give me a different one" needs the generator to have some source of variation, which it doesn't yet.
 - Done when: you can generate from your profile, read every explanation, regenerate, and accept it as your programme (replacing the current one, D-019).
 
-### S-014 · Swap a slot before accepting — status: in-review (PR #27, stacked on #26/feature/review-programme)
+### S-014 · Swap a slot before accepting — status: done (PR #27)
 - Epic: R-01 (item 12) · Spec: §12 Phase 1 item 12, §9.2, §6.4
 - Screens: the review screen (skeleton)
 - Design-first: yes
@@ -141,7 +140,7 @@ _Spec §12 Phase 1 item 12, §14 decision 8. Breakdown approved 2026-10-26; answ
 - Done when: any slot can be swapped for a valid alternative, and the programme still passes the checker.
 
 ## Now (epic R-01 · Phase 1 — Conversation and check-ins)
-_Spec §5.1, §5.2, §6.6, §12 Phase 1 items 9, 10 and 13; decision 9 (D-018). Breakdown approved 2026-10-28. Order: S-008 first, then S-015 → S-016 → S-017 → S-018, interleaved with the engine-only generator slices; S-019 waits for the set-logging design._
+_Spec §5.1, §5.2, §6.6, §12 Phase 1 items 9, 10 and 13; decision 9 (D-018). Breakdown approved 2026-10-28. Order: S-008 first, then S-015 → S-016 → S-017 → S-018, interleaved with the engine-only generator slices. S-019 proceeded barebones per Maeve's go-ahead (2026-12-21), ahead of the set-logging design._
 
 ### S-015 · Getting to know you: the setup conversation (new users) — status: done (PR #17)
 - Epic: R-01 (item 9) · Spec: §5.1, §6.1
@@ -159,7 +158,7 @@ _Spec §5.1, §5.2, §6.6, §12 Phase 1 items 9, 10 and 13; decision 9 (D-018). 
 - Notes: **schema change** (check-in answers saved with the day's workout, §9.4). Optional: one tap each, and skippable.
 - Done when: a returning user is checked in on Home, and the answers are saved with that day's workout.
 
-### S-017 · Light day — status: in-review (PR #25)
+### S-017 · Light day — status: done (PR #25)
 - Epic: R-01 (item 5) · Spec: §6.6, §9.4
 - Screens: Strength overview (a light-day switch), skeleton
 - Design-first: partly (set logging stays a skeleton)
@@ -169,15 +168,15 @@ _Spec §5.1, §5.2, §6.6, §12 Phase 1 items 9, 10 and 13; decision 9 (D-018). 
 - Notes (2026-12-21): built on `feature/light-day` (off `origin/main`, not stacked), visual review pack in `reviews/light-day/`. Per Maeve's feedback, the switch now remembers your last choice between sessions (D-027) instead of always starting off — stored per-device in localStorage, no schema change. Waiting on Maeve to say go-ahead to open the PR.
 - Done when: any Strength session can be switched to a light day before starting, and a light day never shows "ready to go up".
 
-### S-018 · Adapting from your check-in — status: todo
+### S-018 · Adapting from your check-in — status: in-progress (building, barebones per Maeve's go-ahead 2026-12-21)
 - Epic: R-01 (item 13) · Spec: §6.6, §4.1, §3.3
 - Screens: Home check-in and Strength overview (skeleton)
 - Design-first: yes (Home)
-- Depends on: S-016, S-017
+- Depends on: S-016 ✅, S-017 ✅
 - Notes: poor answers mean the app *offers* a light day. Pain in a region means exercises that stress it are swapped before you start, with the reason given. Pain reported repeatedly means the app suggests seeing a professional; it never diagnoses. Today's session only: your programme never changes without you (D-019).
 - Done when: a poor check-in offers a light day, and reporting knee pain swaps knee-stressing exercises in today's session, explained.
 
-### S-019 · Two hard sessions in a row — status: in-review (PR #28)
+### S-019 · Two hard sessions in a row — status: done (PR #28)
 - Epic: R-01 (item 13) · Spec: §6.6, §7.3
 - Screens: Strength summary and the next session (skeleton)
 - Design-first: yes (set logging)
