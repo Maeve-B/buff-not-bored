@@ -128,7 +128,7 @@ _Spec §12 Phase 1 item 12, §14 decision 8. Breakdown approved 2026-10-26; answ
 - Depends on: S-011, S-012, and logging (R-01 item 3)
 - Done when: you can generate from your profile, read every explanation, regenerate, and accept it as your programme (replacing the current one, D-019).
 
-### S-014 · Swap a slot before accepting — status: todo
+### S-014 · Swap a slot before accepting — status: in-review (PR #27, stacked on #26/feature/review-programme)
 - Epic: R-01 (item 12) · Spec: §12 Phase 1 item 12, §9.2, §6.4
 - Screens: the review screen (skeleton)
 - Design-first: yes
@@ -173,7 +173,7 @@ _Spec §5.1, §5.2, §6.6, §12 Phase 1 items 9, 10 and 13; decision 9 (D-018). 
 - Notes: poor answers mean the app *offers* a light day. Pain in a region means exercises that stress it are swapped before you start, with the reason given. Pain reported repeatedly means the app suggests seeing a professional; it never diagnoses. Today's session only: your programme never changes without you (D-019).
 - Done when: a poor check-in offers a light day, and reporting knee pain swaps knee-stressing exercises in today's session, explained.
 
-### S-019 · Two hard sessions in a row — status: in-progress (built, review pack pending, PR not yet opened)
+### S-019 · Two hard sessions in a row — status: in-review (PR #28)
 - Epic: R-01 (item 13) · Spec: §6.6, §7.3
 - Screens: Strength summary and the next session (skeleton)
 - Design-first: yes (set logging)
