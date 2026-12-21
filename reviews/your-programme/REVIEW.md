@@ -10,17 +10,14 @@
 
 | | |
 |---|---|
-| ![](01-overview-preset-1-unchanged.png) | **01 · Strength overview, nothing accepted yet.** Looks exactly as before — still Preset Programme 1, still "Monday · Squat and push", 7 exercises · 19 sets. |
-| ![](02-overview-generated-programme.png) | **02 · A generated 2-day programme accepted (seeded for this screenshot).** The programme's own name now shows at the top, and the picker has 2 buttons instead of 3. |
+| ![](01-overview-preset-1-unchanged.png) | **01 · Strength overview, nothing accepted yet.** Still Preset Programme 1, still "Monday · Squat and push", 7 exercises · 19 sets — the picker now shows the full day names at a smaller size (Maeve's call, 2026-12-21) rather than the old 3-letter abbreviations. |
+| ![](02-overview-generated-programme.png) | **02 · A generated 2-day programme accepted (seeded for this screenshot).** The programme's own name shows at the top, the picker has 2 buttons instead of 3, and "Day 1"/"Day 2" are both fully readable. |
 | ![](03-active-workout-generated-programme.png) | **03 · Mid-workout on the generated programme.** "Day 1 · Goblet Squat and Push-Ups" — the generated session's own exercises, sets, rests and cues, working exactly as Preset 1's do. |
 
 ## How to try it yourself
 `pnpm --filter @buff-not-bored/web dev`, open `/strength` — you'll see Preset 1, same as always. There's no in-app way yet to accept a different programme (that's S-013); to see screenshot 2's state yourself, insert a row into the `programmes` table with `"isActive" = true`.
 
 ## Deviations and things to know
-- **The session picker's button labels can collide.** Preset 1's sessions are "Monday"/"Wednesday"/"Friday", sliced to "Mon"/"Wed"/"Fri" — always distinct. A generated programme's sessions are "Day 1"/"Day 2"/…, which slice to "Day"/"Day"/… (screenshot 2) — not distinct. This picker is already proposed-not-designed (part of the design-first set-logging flow); flagging rather than redesigning the label logic myself.
-- **The picker's grid now sizes itself to the session count** (2–4 columns) instead of a fixed 3, since a generated programme isn't always 3 sessions.
+- **The picker's grid sizes itself to the session count** (2–4 columns) instead of a fixed 3, since a generated programme isn't always 3 sessions.
+- **Labels no longer truncate.** Originally shown as the first 3 letters (always distinct for Preset 1's weekday names, but "Day 1"/"Day 2" both became "Day" for a generated programme). Fixed per Maeve's feedback: full label, smaller text, truncates with an ellipsis only if it still doesn't fit.
 - Replacing the active programme is one-way by design (no "switch back" list) — confirmed against D-019, not a new call.
-
-## Questions for you
-- Any preference on how the picker should label sessions once they're not weekday names (e.g. "Day 1" vs. just "1")? Purely cosmetic, happy to leave as-is until S-013's design.

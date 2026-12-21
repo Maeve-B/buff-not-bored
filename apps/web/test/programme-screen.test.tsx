@@ -59,7 +59,8 @@ describe("Strength runs your active programme (S-012, §9.3)", () => {
     expect(screen.getByRole("heading", { name: "Day 1" })).toBeInTheDocument();
     expect(screen.getByText("Goblet Squat and Push-Ups")).toBeInTheDocument();
     expect(screen.getByText("2 exercises · 6 sets")).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: "Day" })).toHaveLength(2); // one picker button per session, label is dayLabel.slice(0, 3)
+    expect(screen.getByRole("button", { name: "Day 1" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Day 2" })).toBeInTheDocument();
   });
 
   it("doesn't swap your programme mid-workout, even if the page re-renders with a different one", async () => {

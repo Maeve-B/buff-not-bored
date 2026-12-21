@@ -46,11 +46,11 @@ export function StrengthOverview() {
                 type="button"
                 aria-pressed={selected}
                 onClick={() => chooseSession(option.id)}
-                className={`rounded-lg border px-2 py-2 text-sm font-semibold ${
+                className={`truncate rounded-lg border px-1 py-2 text-xs font-semibold ${
                   selected ? "border-accent-600 bg-accent-50 text-accent-700" : "border-slate-200 text-slate-600 active:bg-slate-100"
                 }`}
               >
-                {option.dayLabel.slice(0, 3)}
+                {option.dayLabel}
               </button>
             );
           })}

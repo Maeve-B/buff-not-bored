@@ -119,7 +119,7 @@ _Spec §12 Phase 1 item 12, §14 decision 8. Breakdown approved 2026-10-26; answ
 - Design-first: no
 - Depends on: S-010 (PR #22, not yet merged — this PR stacks on it, same as #23)
 - Notes: **schema change** (your programme, stored — approved by Maeve 2026-12-19). You always have exactly one programme, Preset 1 by default; accepting a generated one replaces it (D-019). Replaced versions are kept for history and progress but can't be switched back to from a list. Edits are limited to regenerate and swap-a-slot (not built yet — no screen calls `acceptProgramme` until S-013). Strength runs your programme with the same next-due rotation (D-011).
-- Notes (review): the session picker's grid now sizes to the active programme's session count (2–4) instead of a fixed 3, and its button labels can collide for non-weekday session names (e.g. "Day 1"/"Day 2" both show "Day") — flagged for Maeve, not fixed, since the picker is already proposed-not-designed.
+- Notes (review): the session picker's grid now sizes to the active programme's session count (2–4) instead of a fixed 3. Its button labels used to collide for non-weekday session names (e.g. "Day 1"/"Day 2" both showed "Day"); per Maeve's feedback (2026-12-21), it now shows the full label at a smaller size instead of truncating to 3 letters.
 - Done when: accepting a new programme changes what Strength offers; what you've already logged is untouched; Preset 1 still works exactly as before.
 
 ### S-013 · Review your generated programme — status: todo
