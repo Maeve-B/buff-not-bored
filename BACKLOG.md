@@ -104,13 +104,14 @@ _Spec §12 Phase 1 item 12, §14 decision 8. Breakdown approved 2026-10-26; answ
 - Notes: one shape for preset and generated programmes (sessions → slots, source, goal, explanations). An automatic checker for every §6.4 hard rule; a weekly pattern that's impossible for your equipment or limitations counts as an explained gap (D-016).
 - Done when: Preset Programme 1 is expressed in the shared shape and passes the checker.
 
-### S-011 · The generator — status: todo
+### S-011 · The generator — status: in-review (PR #23, stacked on PR #22)
 - Epic: R-01 (item 12) · Spec: §6.1–§6.6, §4.1, §9.3
 - Screens: none
 - Design-first: no
-- Depends on: S-008, S-009, S-010
+- Depends on: S-008 ✅, S-009 ✅, S-010 (PR #22, not yet merged — this PR stacks on it)
 - Notes: profile → programme. Full body, 2–4 days; strength, hypertrophy or general fitness plus emphasis; existing library only; limitations, avoids and equipment respected; plain-language explanations for every choice; choices per D-016. Required tests: the same profile gives the same programme; the rule checker passes across a spread of profiles (2 or 4 days, dumbbells only, knee limitation, beginner, advanced); Maeve's profile is compared side by side with Preset 1.
 - Notes (S-009 review): count only compound exercises when checking pattern coverage (dead hang and scapular pull-up are filed under vertical pull but don't cover it).
+- Notes (review): "general fitness" has no §6.3 row of its own — treated as hypertrophy's rep range and double progression, the closest existing row (D-024). No splits yet even at 4 days/week: needs-profile.ts's Phase 1 scope is full body only, and collects no split preference to generate one from.
 - Done when: the required tests pass, and Maeve's generated programme reads as sensible next to Preset 1.
 
 ### S-012 · Your programme: one at a time — status: todo
