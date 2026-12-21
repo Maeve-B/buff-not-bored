@@ -123,11 +123,11 @@ _Spec §12 Phase 1 item 12, §14 decision 8. Breakdown approved 2026-10-26; answ
 - Notes (review): the session picker's grid now sizes to the active programme's session count (2–4) instead of a fixed 3. Its button labels used to collide for non-weekday session names (e.g. "Day 1"/"Day 2" both showed "Day"); per Maeve's feedback (2026-12-21), it now shows the full label at a smaller size instead of truncating to 3 letters.
 - Done when: accepting a new programme changes what Strength offers; what you've already logged is untouched; Preset 1 still works exactly as before.
 
-### S-013 · Review your generated programme — status: in-review (stacked on #23 and #24)
+### S-013 · Review your generated programme — status: in-review (stacked on #24)
 - Epic: R-01 (item 12) · Spec: §12 Phase 1 item 12 (review step), §9.3
 - Screens: review screen: sessions, slots, explanations; accept / regenerate
 - Design-first: yes. Working skeleton only, then stop for Maeve's design.
-- Depends on: S-011 (PR #23), S-012 (PR #24), and logging (R-01 item 3)
+- Depends on: S-011 ✅ (PR #23, merged), S-012 (PR #24), and logging (R-01 item 3)
 - Notes (review, D-026): "Regenerate" re-runs the deterministic generator, so it gives back the same programme unless your training needs changed — flagged as a question for Maeve, since a real "give me a different one" needs the generator to have some source of variation, which it doesn't yet.
 - Done when: you can generate from your profile, read every explanation, regenerate, and accept it as your programme (replacing the current one, D-019).
 
