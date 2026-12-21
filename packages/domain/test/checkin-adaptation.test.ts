@@ -65,9 +65,10 @@ describe("painSwapsForSession", () => {
   });
 
   it("falls back to movement pattern when every other exercise in the swap group also stresses the region", () => {
-    const sore = makeExercise({ id: "sore-squat", movementPattern: "squat", exerciseClass: "compound", swapGroup: "squat", jointStressTags: ["knee"] });
-    const onlyGroupmate = makeExercise({ id: "also-sore-squat", movementPattern: "squat", exerciseClass: "compound", swapGroup: "squat", jointStressTags: ["knee"] });
-    const patternMatch = makeExercise({ id: "pattern-match-squat", movementPattern: "squat", exerciseClass: "compound", jointStressTags: [] });
+    const repBased = { prescribedDuration: undefined, prescribedReps: 8 };
+    const sore = makeExercise({ id: "sore-squat", movementPattern: "squat", exerciseClass: "compound", swapGroup: "squat", jointStressTags: ["knee"], ...repBased });
+    const onlyGroupmate = makeExercise({ id: "also-sore-squat", movementPattern: "squat", exerciseClass: "compound", swapGroup: "squat", jointStressTags: ["knee"], ...repBased });
+    const patternMatch = makeExercise({ id: "pattern-match-squat", movementPattern: "squat", exerciseClass: "compound", jointStressTags: [], ...repBased });
     const library = [sore, onlyGroupmate, patternMatch];
     const sessionWithSoreSquat: PresetSession = { id: "day", dayLabel: "Day", focus: "Legs", slots: [{ exerciseId: "sore-squat", sets: 3, reps: { min: 6, max: 10 } }] };
 
@@ -81,6 +82,16 @@ describe("painSwapsForSession", () => {
     expect(adapted.slots[0]!.exerciseId).toBe(swaps[0]!.toExerciseId);
     expect(adapted.slots[0]!.sets).toBe(3);
     expect(adapted.slots[1]).toEqual(session.slots[1]);
+  });
+});
+
+describe("painSwapsForSession, counting compatibility", () => {
+  it("never swaps a reps-counted slot to a seconds-counted candidate (or the reverse)", () => {
+    // Back Squat (reps) and bodyweight-squat-pulses (seconds) share swapGroup "squat" and both avoid "hip" —
+    // but swapping to a seconds-counted exercise would break how the slot is prescribed (strength-builder.ts).
+    const squatSession: PresetSession = { id: "day", dayLabel: "Day", focus: "Legs", slots: [{ exerciseId: "squats", sets: 3, reps: { min: 6, max: 10 } }] };
+    const swaps = painSwapsForSession(squatSession, ["hip"], EXERCISES);
+    expect(swaps.find((swap) => swap.toExerciseId === "bodyweight-squat-pulses")).toBeUndefined();
   });
 });
 

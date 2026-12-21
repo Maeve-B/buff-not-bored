@@ -55,7 +55,13 @@ export function painSwapsForSession(session: PresetSession, painRegions: CheckIn
     const stressesReportedRegion = exercise.jointStressTags.some((tag) => painRegions.includes(tag));
     if (!stressesReportedRegion) continue;
 
-    const eligible = (c: Exercise) => c.active && c.id !== exercise.id && !usedInSession.has(c.id) && !c.jointStressTags.some((tag) => painRegions.includes(tag));
+    // A candidate must be counted the same way as the slot it'd fill (reps vs. seconds) — a slot's
+    // range in PresetSlot is fixed to one or the other (preset-programme.ts), so a swap can only go
+    // to an exercise prescribed the same way (strength-builder.ts's buildPresetStrengthSession).
+    const countsLikeSlot = (c: Exercise) => (slot.seconds !== undefined) === (c.prescribedDuration !== undefined);
+
+    const eligible = (c: Exercise) =>
+      c.active && c.id !== exercise.id && !usedInSession.has(c.id) && countsLikeSlot(c) && !c.jointStressTags.some((tag) => painRegions.includes(tag));
 
     const sameGroup = exercise.swapGroup ? library.filter((c) => c.swapGroup === exercise.swapGroup && eligible(c)) : [];
     const candidate = sameGroup[0] ?? library.find((c) => c.movementPattern === exercise.movementPattern && eligible(c));
