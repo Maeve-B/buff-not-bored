@@ -113,3 +113,12 @@ export {
   resolveTodaysWorkout,
   ProgrammeResolverError,
 } from "./engine/programme-resolver.js";
+
+export {
+  checkProgramme,
+  isEligible as isExerciseEligible,
+  type ProgrammeCheckConstraints,
+  type ProgrammeCheckResult,
+  type RuleViolation,
+  type ExplainedGap,
+} from "./engine/programme-checker.js";
