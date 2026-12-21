@@ -206,8 +206,15 @@ export function SetupConversation({ initialDraft, exercises }: { initialDraft: N
       <Card className="p-6">
         <p className="text-lg font-bold text-slate-900">Saved. Your programme comes next.</p>
         <p className="mt-1 text-sm text-slate-600">You can change any answer in Settings → Your training needs.</p>
-        <Button size="lg" className="mt-4 w-full" onClick={() => router.refresh()}>
-          Go to Home
+        <Button
+          size="lg"
+          className="mt-4 w-full"
+          onClick={() => {
+            router.refresh();
+            router.push("/programme/review");
+          }}
+        >
+          Review your programme
         </Button>
       </Card>
     );

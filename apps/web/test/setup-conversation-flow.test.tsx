@@ -10,7 +10,8 @@ vi.mock("@/lib/actions/needs-conversation", () => ({
   finishConversation: vi.fn(async () => ({ ok: true })),
 }));
 const refresh = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
+const push = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh, push }) }));
 
 const exercises = EXERCISES.map((e) => ({ id: e.id, name: e.name }));
 
@@ -100,6 +101,9 @@ describe("The setup conversation on Home (S-015)", () => {
       expect.objectContaining({ goal: "hypertrophy", daysPerWeek: 3, preferredDays: [1, 3, 5], avoidExerciseIds: ["lunges"], equipment: ["barbell", "dumbbells"] }),
     );
     expect(await screen.findByText("Saved. Your programme comes next.")).toBeInTheDocument();
+
+    await tap(user, "Review your programme");
+    expect(push).toHaveBeenCalledWith("/programme/review");
   });
 
   it("'Not now' keeps your place and hands back to Home", async () => {
