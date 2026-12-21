@@ -177,12 +177,14 @@ _Spec §5.1, §5.2, §6.6, §12 Phase 1 items 9, 10 and 13; decision 9 (D-018). 
 - Notes: poor answers mean the app *offers* a light day. Pain in a region means exercises that stress it are swapped before you start, with the reason given. Pain reported repeatedly means the app suggests seeing a professional; it never diagnoses. Today's session only: your programme never changes without you (D-019).
 - Done when: a poor check-in offers a light day, and reporting knee pain swaps knee-stressing exercises in today's session, explained.
 
-### S-019 · Two hard sessions in a row — status: todo
+### S-019 · Two hard sessions in a row — status: in-review (PR #28)
 - Epic: R-01 (item 13) · Spec: §6.6, §7.3
 - Screens: Strength summary and the next session (skeleton)
 - Design-first: yes (set logging)
 - Depends on: set logging with Easy…Failed feedback (R-01 item 3, waiting on Maeve's design)
 - Notes: if an exercise is "Too hard" or "Failed" in two consecutive sessions, the app suggests hold, reduce or swap, and you choose.
+- Notes (2026-12-21, D-029): built barebones per Maeve's go-ahead, since real set-level feedback still has no schema or design. Feedback is one tap per exercise per session (not per set), kept device-local in localStorage (same pattern as light day, D-027) rather than a schema change. On `feature/two-hard-sessions`, off `origin/main`.
+- Notes (code review): a session's feedback is now also remembered for the length of that session (sessionStorage), so following the readiness link to an exercise page and back doesn't re-show the picker and risk double-logging.
 - Done when: two hard sessions running on an exercise bring up the three choices, and nothing changes until you pick one.
 
 ## Discovered (untriaged)
