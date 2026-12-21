@@ -65,6 +65,8 @@ export function ReviewProgrammeScreen({
       if (result.ok) {
         setBase(result.programme);
         setProgramme(result.programme);
+        // A swap picker open against the old programme would be stale — close it.
+        closeSwapPicker();
       } else {
         setError(result.error);
       }

@@ -135,4 +135,17 @@ describe("Swapping a slot before accepting (S-014, §9.2, §6.4)", () => {
       { sessionId: "generated-day-1", exerciseId: "goblet-squat", newExerciseId: "back-squat" },
     ]);
   });
+
+  it("closes the swap picker on Regenerate, rather than leaving it open against the old programme", async () => {
+    const user = userEvent.setup();
+    vi.mocked(getSwapCandidatesForReview).mockResolvedValue({ ok: true, candidates: [{ id: "back-squat", name: "Back Squat" }] });
+    vi.mocked(generateProgrammeForReview).mockResolvedValue({ ok: true, programme });
+    render(<ReviewProgrammeScreen programme={programme} exerciseNames={exerciseNames} />);
+
+    await user.click(screen.getAllByRole("button", { name: "Swap" })[0]!);
+    expect(await screen.findByText("Back Squat")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Regenerate" }));
+    expect(screen.queryByText("Swap Goblet Squat for…")).not.toBeInTheDocument();
+  });
 });
