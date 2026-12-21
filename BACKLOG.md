@@ -131,7 +131,7 @@ _Spec §12 Phase 1 item 12, §14 decision 8. Breakdown approved 2026-10-26; answ
 - Notes (review, D-026): "Regenerate" re-runs the deterministic generator, so it gives back the same programme unless your training needs changed — flagged as a question for Maeve, since a real "give me a different one" needs the generator to have some source of variation, which it doesn't yet.
 - Done when: you can generate from your profile, read every explanation, regenerate, and accept it as your programme (replacing the current one, D-019).
 
-### S-014 · Swap a slot before accepting — status: in-progress (built, review pack ready, PR not yet opened)
+### S-014 · Swap a slot before accepting — status: in-review (PR #27, stacked on #26/feature/review-programme)
 - Epic: R-01 (item 12) · Spec: §12 Phase 1 item 12, §9.2, §6.4
 - Screens: the review screen (skeleton)
 - Design-first: yes
