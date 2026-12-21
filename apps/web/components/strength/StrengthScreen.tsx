@@ -2,6 +2,7 @@
 
 import type { CurrentWeights, LastTimeOnExercise, PresetProgramme } from "@buff-not-bored/domain";
 import { useEffect } from "react";
+import type { CheckInAdaptation } from "@/lib/actions/strength-programme";
 import { useStrengthStore } from "@/lib/strength-store";
 import { StrengthActiveWorkout } from "./StrengthActiveWorkout";
 import { StrengthComplete } from "./StrengthComplete";
@@ -12,11 +13,13 @@ export function StrengthScreen({
   currentWeights,
   nextSessionId,
   lastTime,
+  checkInAdaptation,
 }: {
   programme?: PresetProgramme;
   currentWeights: CurrentWeights;
   nextSessionId?: string;
   lastTime?: Record<string, LastTimeOnExercise>;
+  checkInAdaptation?: CheckInAdaptation;
 }) {
   const status = useStrengthStore((s) => s.status);
   const applyCurrentWeights = useStrengthStore((s) => s.applyCurrentWeights);
@@ -24,6 +27,7 @@ export function StrengthScreen({
   const applyNextSession = useStrengthStore((s) => s.applyNextSession);
   const applyLastTime = useStrengthStore((s) => s.applyLastTime);
   const applyRememberedLightDay = useStrengthStore((s) => s.applyRememberedLightDay);
+  const applyPainRegions = useStrengthStore((s) => s.applyPainRegions);
   useEffect(() => {
     if (lastTime) applyLastTime(lastTime);
   }, [applyLastTime, lastTime]);
@@ -36,7 +40,12 @@ export function StrengthScreen({
   }, [applyNextSession, nextSessionId]);
   // Client-only, after mount (D-027): the server's first render is always "off" (no localStorage there).
   useEffect(() => applyRememberedLightDay(), [applyRememberedLightDay]);
+  useEffect(() => {
+    if (checkInAdaptation) applyPainRegions(checkInAdaptation.painRegions);
+  }, [applyPainRegions, checkInAdaptation]);
   if (status === "in_progress") return <StrengthActiveWorkout />;
   if (status === "completed") return <StrengthComplete />;
-  return <StrengthOverview />;
+  return (
+    <StrengthOverview offerLightDay={checkInAdaptation?.offerLightDay ?? false} suggestProfessional={checkInAdaptation?.suggestProfessional ?? false} />
+  );
 }

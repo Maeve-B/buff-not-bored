@@ -11,18 +11,25 @@ import { LastTimeNudge } from "./LastTimeNudge";
  * The session due next in your active programme (S-012), with a picker for
  * any of its sessions (D-011). Proposed, not designed: the picker is part
  * of the design-first set-logging flow.
+ *
+ * `offerLightDay`/`suggestProfessional` come from today's check-in (S-018,
+ * §6.6) — plain suggestions only, never applied on their own (§3.3). Pain
+ * swaps are already baked into `session` by the store (`applyPainRegions`);
+ * `painSwaps` is only read here to explain which slots changed and why.
  */
-export function StrengthOverview() {
+export function StrengthOverview({ offerLightDay = false, suggestProfessional = false }: { offerLightDay?: boolean; suggestProfessional?: boolean }) {
   const programme = useStrengthStore((s) => s.programme);
   const session = useStrengthStore((s) => s.session);
   const sessionId = useStrengthStore((s) => s.sessionId);
   const isLightDay = useStrengthStore((s) => s.isLightDay);
+  const painSwaps = useStrengthStore((s) => s.painSwaps);
   const chooseSession = useStrengthStore((s) => s.chooseSession);
   const toggleLightDay = useStrengthStore((s) => s.toggleLightDay);
   const startWorkout = useStrengthStore((s) => s.startWorkout);
 
   const plan = strengthSessionPlan(programme, sessionId);
   const totalSets = session.exercises.reduce((sum, se) => sum + se.sets.length, 0);
+  const swapReasonByExerciseId = new Map(painSwaps.map((swap) => [swap.toExerciseId, swap.reason]));
 
   return (
     <div className="flex flex-col gap-4">
@@ -59,6 +66,11 @@ export function StrengthOverview() {
         </div>
 
         {/* Proposed, not designed (§6.6) — a working skeleton only. */}
+        {offerLightDay && !isLightDay && (
+          <p className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-left text-sm text-amber-800">
+            Today's check-in sounded tough. Want to make it a light day?
+          </p>
+        )}
         <button
           type="button"
           role="switch"
@@ -71,6 +83,12 @@ export function StrengthOverview() {
           Light day {isLightDay ? "on" : "off"}
         </button>
 
+        {suggestProfessional && (
+          <p className="mt-4 rounded-lg bg-slate-50 px-3 py-2 text-left text-sm text-slate-600">
+            You've reported this pain a few times now — might be worth getting it looked at by a professional. We can't tell you what's wrong, just that it keeps coming up.
+          </p>
+        )}
+
         <Button size="lg" onClick={startWorkout} className="mt-4 w-full">
           Start Workout
         </Button>
@@ -78,16 +96,22 @@ export function StrengthOverview() {
 
       <Card className="p-4">
         <ul className="flex flex-col divide-y divide-slate-100">
-          {session.exercises.map((se) => (
-            <li key={se.exercise.id} className="flex items-center justify-between gap-3 py-2 text-sm">
-              <span className="font-semibold text-slate-800">
-                {se.exercise.name}
-                {se.supersetGroup && <span className="ml-2 text-xs font-bold uppercase text-accent-700">superset</span>}
-                <LastTimeNudge strengthExercise={se} compact />
-              </span>
-              <span className="shrink-0 tabular-nums text-slate-500">{formatSetsAndRange(se)}</span>
-            </li>
-          ))}
+          {session.exercises.map((se) => {
+            const swapReason = swapReasonByExerciseId.get(se.exercise.id);
+            return (
+              <li key={se.exercise.id} className="flex flex-col gap-1 py-2 text-sm">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="font-semibold text-slate-800">
+                    {se.exercise.name}
+                    {se.supersetGroup && <span className="ml-2 text-xs font-bold uppercase text-accent-700">superset</span>}
+                    <LastTimeNudge strengthExercise={se} compact />
+                  </span>
+                  <span className="shrink-0 tabular-nums text-slate-500">{formatSetsAndRange(se)}</span>
+                </div>
+                {swapReason && <span className="text-xs text-amber-700">{swapReason}</span>}
+              </li>
+            );
+          })}
         </ul>
       </Card>
     </div>

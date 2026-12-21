@@ -128,3 +128,4 @@ export {
 export { generateProgramme } from "./engine/programme-generator.js";
 
 export { getSwapCandidates, swapProgrammeSlot, type SwapSlotResult } from "./engine/programme-swap.js";
+export { offersLightDay, painSwapsForSession, applyPainSwaps, painReportedRepeatedly, type PainSwap } from "./engine/checkin-adaptation.js";
