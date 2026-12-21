@@ -1,7 +1,31 @@
 import { describe, expect, it } from "vitest";
 import { EXERCISES } from "../src/data/exercises.js";
+import { EXERCISE_PROFILES } from "../src/data/exercise-profiles.js";
+import type { Exercise } from "../src/entities/exercise.js";
 import type { PresetSession } from "../src/entities/preset-programme.js";
 import { applyPainSwaps, offersLightDay, painReportedRepeatedly, painSwapsForSession } from "../src/engine/checkin-adaptation.js";
+
+function makeExercise(overrides: Partial<Exercise> & Pick<Exercise, "id" | "movementPattern" | "exerciseClass">): Exercise {
+  return {
+    ...EXERCISE_PROFILES.plank,
+    id: overrides.id,
+    name: overrides.id,
+    programmeGroup: "core",
+    primaryMuscles: ["abdominals"],
+    secondaryMuscles: [],
+    movementPatterns: [overrides.movementPattern],
+    exerciseType: "core",
+    equipment: "bodyweight",
+    location: "floor",
+    active: true,
+    prescribedDuration: 30,
+    equipmentNeeded: [],
+    jointStressTags: [],
+    loadDirection: "add_load",
+    lightAlternativeIds: [],
+    ...overrides,
+  };
+}
 
 const session: PresetSession = {
   id: "monday",
@@ -38,6 +62,17 @@ describe("painSwapsForSession", () => {
   it("leaves a slot alone when nothing in it stresses the reported region", () => {
     const swaps = painSwapsForSession(session, ["shoulder"], EXERCISES);
     expect(swaps.find((swap) => swap.fromExerciseId === "front-squat")).toBeUndefined();
+  });
+
+  it("falls back to movement pattern when every other exercise in the swap group also stresses the region", () => {
+    const sore = makeExercise({ id: "sore-squat", movementPattern: "squat", exerciseClass: "compound", swapGroup: "squat", jointStressTags: ["knee"] });
+    const onlyGroupmate = makeExercise({ id: "also-sore-squat", movementPattern: "squat", exerciseClass: "compound", swapGroup: "squat", jointStressTags: ["knee"] });
+    const patternMatch = makeExercise({ id: "pattern-match-squat", movementPattern: "squat", exerciseClass: "compound", jointStressTags: [] });
+    const library = [sore, onlyGroupmate, patternMatch];
+    const sessionWithSoreSquat: PresetSession = { id: "day", dayLabel: "Day", focus: "Legs", slots: [{ exerciseId: "sore-squat", sets: 3, reps: { min: 6, max: 10 } }] };
+
+    const swaps = painSwapsForSession(sessionWithSoreSquat, ["knee"], library);
+    expect(swaps).toEqual([{ fromExerciseId: "sore-squat", toExerciseId: "pattern-match-squat", reason: "Swapped — avoids your reported pain." }]);
   });
 
   it("applyPainSwaps replaces only the swapped slots' exercise, keeping everything else", () => {

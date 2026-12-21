@@ -43,10 +43,9 @@ export async function loadCheckInAdaptation(): Promise<CheckInAdaptation> {
   const checkIn = await loadTodayCheckIn();
   if (!checkIn || checkIn.skipped) return NO_ADAPTATION;
 
-  const recent = await getRecentCheckIns(await localTodayIso(), 2);
-  return {
-    offerLightDay: offersLightDay(checkIn),
-    painRegions: checkIn.painRegions,
-    suggestProfessional: painReportedRepeatedly(checkIn.painRegions, recent.map((c) => c.painRegions)),
-  };
+  const suggestProfessional =
+    checkIn.painRegions.length > 0 &&
+    painReportedRepeatedly(checkIn.painRegions, (await getRecentCheckIns(await localTodayIso(), 2)).map((c) => c.painRegions));
+
+  return { offerLightDay: offersLightDay(checkIn), painRegions: checkIn.painRegions, suggestProfessional };
 }

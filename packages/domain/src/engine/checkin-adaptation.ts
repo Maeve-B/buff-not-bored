@@ -55,13 +55,10 @@ export function painSwapsForSession(session: PresetSession, painRegions: CheckIn
     const stressesReportedRegion = exercise.jointStressTags.some((tag) => painRegions.includes(tag));
     if (!stressesReportedRegion) continue;
 
-    const pool = exercise.swapGroup
-      ? library.filter((candidate) => candidate.swapGroup === exercise.swapGroup && candidate.id !== exercise.id)
-      : library.filter((candidate) => candidate.movementPattern === exercise.movementPattern && candidate.id !== exercise.id);
+    const eligible = (c: Exercise) => c.active && c.id !== exercise.id && !usedInSession.has(c.id) && !c.jointStressTags.some((tag) => painRegions.includes(tag));
 
-    const candidate = pool.find(
-      (c) => c.active && !usedInSession.has(c.id) && !c.jointStressTags.some((tag) => painRegions.includes(tag)),
-    );
+    const sameGroup = exercise.swapGroup ? library.filter((c) => c.swapGroup === exercise.swapGroup && eligible(c)) : [];
+    const candidate = sameGroup[0] ?? library.find((c) => c.movementPattern === exercise.movementPattern && eligible(c));
     if (!candidate) continue;
 
     usedInSession.add(candidate.id);

@@ -53,14 +53,29 @@ export function nextStrengthSessionId(programme: PresetProgramme, sessionId: str
   return nextPresetSession(programme, sessionId).id;
 }
 
-/** This session's slots, after swapping out anything that stresses a reported pain region (S-018, §6.6) — unchanged if there's nothing to swap. */
+/** `plan`'s slots, after swapping out anything that stresses a reported pain region (S-018, §6.6) — unchanged if there's nothing to swap. */
 export function painAdaptedPlan(plan: PresetSession, painRegions: JointStressTag[]): { plan: PresetSession; swaps: PainSwap[] } {
   if (painRegions.length === 0) return { plan, swaps: [] };
   const swaps = painSwapsForSession(plan, painRegions, EXERCISES);
   return { plan: applyPainSwaps(plan, swaps), swaps };
 }
 
-/** One of the programme's sessions, built and prescribed your weights — swapped for reported pain (S-018) first, then lightened (§6.6) if `isLightDay`. */
+/**
+ * The programme session you'd actually see today: lightened first (§6.6) if
+ * `isLightDay`, then pain-swapped — in that order, so a light-day
+ * substitution can never reintroduce a reported pain region unexplained.
+ */
+export function painAdaptedSessionPlan(
+  programme: PresetProgramme,
+  sessionId: string,
+  isLightDay: boolean,
+  painRegions: JointStressTag[],
+): { plan: PresetSession; swaps: PainSwap[] } {
+  const basePlan = strengthSessionPlan(programme, sessionId);
+  return painAdaptedPlan(isLightDay ? applyLightDay(basePlan, EXERCISES) : basePlan, painRegions);
+}
+
+/** One of the programme's sessions, built and prescribed your weights — lightened (§6.6) then swapped for reported pain (S-018), in that order. */
 export function buildStrengthSession(
   programme: PresetProgramme,
   sessionId: string,
@@ -68,8 +83,8 @@ export function buildStrengthSession(
   isLightDay = false,
   painRegions: JointStressTag[] = [],
 ): StrengthSession {
-  const { plan } = painAdaptedPlan(strengthSessionPlan(programme, sessionId), painRegions);
-  return buildPresetStrengthSession(EXERCISES, isLightDay ? applyLightDay(plan, EXERCISES) : plan, { currentWeights, isLightDay });
+  const { plan } = painAdaptedSessionPlan(programme, sessionId, isLightDay, painRegions);
+  return buildPresetStrengthSession(EXERCISES, plan, { currentWeights, isLightDay });
 }
 
 

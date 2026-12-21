@@ -20,11 +20,10 @@ import {
   buildStrengthSession,
   logStrengthSet,
   nextStrengthSessionId,
-  painAdaptedPlan,
+  painAdaptedSessionPlan,
   prescribeSessionWeights,
   resolveStartingWeight,
   STRENGTH_PROGRAMME,
-  strengthSessionPlan,
   strengthWorkoutName,
   type StrengthSetLogInput,
 } from "./strength-service";
@@ -114,7 +113,7 @@ function freshData(
     currentWeights,
     isLightDay,
     painRegions,
-    painSwaps: painAdaptedPlan(strengthSessionPlan(programme, sessionId), painRegions).swaps,
+    painSwaps: painAdaptedSessionPlan(programme, sessionId, isLightDay, painRegions).swaps,
     status: "idle",
     startedAt: undefined,
     completedAt: undefined,
@@ -125,6 +124,10 @@ function freshData(
     lastTime: {},
     lastTimeThisTab: {},
   };
+}
+
+function sameRegions(a: JointStressTag[], b: JointStressTag[]): boolean {
+  return a.length === b.length && a.every((tag) => b.includes(tag));
 }
 
 function todayIso(): string {
@@ -240,7 +243,7 @@ export const useStrengthStore = create<StrengthAppState>((set, get) => {
           programme,
           sessionChosen: false,
           session: buildStrengthSession(programme, state.sessionId, state.currentWeights, state.isLightDay, state.painRegions),
-          painSwaps: painAdaptedPlan(strengthSessionPlan(programme, state.sessionId), state.painRegions).swaps,
+          painSwaps: painAdaptedSessionPlan(programme, state.sessionId, state.isLightDay, state.painRegions).swaps,
         };
       }),
 
@@ -250,7 +253,7 @@ export const useStrengthStore = create<StrengthAppState>((set, get) => {
         return {
           sessionId,
           session: buildStrengthSession(state.programme, sessionId, state.currentWeights, state.isLightDay, state.painRegions),
-          painSwaps: painAdaptedPlan(strengthSessionPlan(state.programme, sessionId), state.painRegions).swaps,
+          painSwaps: painAdaptedSessionPlan(state.programme, sessionId, state.isLightDay, state.painRegions).swaps,
         };
       }),
 
@@ -261,7 +264,7 @@ export const useStrengthStore = create<StrengthAppState>((set, get) => {
           sessionId,
           sessionChosen: true,
           session: buildStrengthSession(state.programme, sessionId, state.currentWeights, state.isLightDay, state.painRegions),
-          painSwaps: painAdaptedPlan(strengthSessionPlan(state.programme, sessionId), state.painRegions).swaps,
+          painSwaps: painAdaptedSessionPlan(state.programme, sessionId, state.isLightDay, state.painRegions).swaps,
         };
       }),
 
@@ -270,7 +273,11 @@ export const useStrengthStore = create<StrengthAppState>((set, get) => {
         if (state.status !== "idle") return {};
         const isLightDay = !state.isLightDay;
         writeRememberedLightDay(isLightDay);
-        return { isLightDay, session: buildStrengthSession(state.programme, state.sessionId, state.currentWeights, isLightDay, state.painRegions) };
+        return {
+          isLightDay,
+          session: buildStrengthSession(state.programme, state.sessionId, state.currentWeights, isLightDay, state.painRegions),
+          painSwaps: painAdaptedSessionPlan(state.programme, state.sessionId, isLightDay, state.painRegions).swaps,
+        };
       }),
 
     applyRememberedLightDay: () =>
@@ -278,16 +285,20 @@ export const useStrengthStore = create<StrengthAppState>((set, get) => {
         if (state.status !== "idle") return {};
         const isLightDay = readRememberedLightDay();
         if (isLightDay === state.isLightDay) return {};
-        return { isLightDay, session: buildStrengthSession(state.programme, state.sessionId, state.currentWeights, isLightDay, state.painRegions) };
+        return {
+          isLightDay,
+          session: buildStrengthSession(state.programme, state.sessionId, state.currentWeights, isLightDay, state.painRegions),
+          painSwaps: painAdaptedSessionPlan(state.programme, state.sessionId, isLightDay, state.painRegions).swaps,
+        };
       }),
 
     applyPainRegions: (painRegions) =>
       set((state) => {
-        if (state.status !== "idle" || state.painRegions === painRegions) return {};
+        if (state.status !== "idle" || sameRegions(state.painRegions, painRegions)) return {};
         return {
           painRegions,
           session: buildStrengthSession(state.programme, state.sessionId, state.currentWeights, state.isLightDay, painRegions),
-          painSwaps: painAdaptedPlan(strengthSessionPlan(state.programme, state.sessionId), painRegions).swaps,
+          painSwaps: painAdaptedSessionPlan(state.programme, state.sessionId, state.isLightDay, painRegions).swaps,
         };
       }),
 
