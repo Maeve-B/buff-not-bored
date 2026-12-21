@@ -15,7 +15,10 @@ const PULL_UP_WORK: PresetSlot[] = [
 export const PRESET_PROGRAMME_1: PresetProgramme = {
   id: "preset-programme-1",
   name: "Full Body 3× + Pull-Up",
-  goal: "Strength and muscle, with a pull-up, glute and core emphasis.",
+  source: "preset",
+  // One primary goal per §6.1 — the muscle-building work here is accessory, not the primary goal.
+  goal: "strength",
+  emphasis: ["pull_up", "glutes", "core"],
   sessions: [
     {
       id: "monday",

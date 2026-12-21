@@ -96,7 +96,7 @@ _Spec §12 Phase 1 item 12, §14 decision 8. Breakdown approved 2026-10-26; answ
 - Notes: dumbbell, bodyweight and bar-friendly exercises so every pattern has options: goblet squat, DB Romanian deadlift, glute bridge (+ single-leg), reverse lunge, step-up, dead bug, side plank, push-up progression, pull-up, chin-up, negative and band-assisted pull-up, and so on. Light alternatives wherever one exists. Classic Circuit and Strength stay on their own lists (D-012). Data only, no schema change.
 - Done when: a dumbbells-only or knee-limited profile has an option for every pattern the library can reasonably cover.
 
-### S-010 · Programme model and the rule checker — status: todo
+### S-010 · Programme model and the rule checker — status: in-review (PR #22)
 - Epic: R-01 (item 12) · Spec: §9.3, §6.4
 - Screens: none
 - Design-first: no
@@ -182,6 +182,7 @@ _Spec §5.1, §5.2, §6.6, §12 Phase 1 items 9, 10 and 13; decision 9 (D-018). 
 - Done when: two hard sessions running on an exercise bring up the three choices, and nothing changes until you pick one.
 
 ## Discovered (untriaged)
+- The rule checker's "core" coverage gap fires at both session and weekly scope for the same reason (no compound core exercise exists yet) — S-013's review screen should group explained gaps by pattern before showing them, not list each scope's copy of the same gap (from S-010, see `programme-checker.ts`'s doc comment and D-023).
 - Weight history has no pagination yet (from PR #6).
 - Same-day ordering between a workout entry and a manual weight entry is a simple sort (from PR #6).
 - CI uses GitHub actions (checkout, setup-node, pnpm) that run on retiring Node 20; bump to their next major versions.
