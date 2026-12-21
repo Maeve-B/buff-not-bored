@@ -25,7 +25,11 @@
       "Bash(git push origin chore/*)",
       "Bash(gh pr list*)",
       "Bash(gh pr view*)",
-      "Bash(gh pr checks*)"
+      "Bash(gh pr checks*)",
+      "Bash(gh api repos/Maeve-B/buff-not-bored/pulls/*/merge*)",
+      "Bash(gh api repos/Maeve-B/buff-not-bored/pulls/* -X PATCH*)",
+      "Bash(gh api repos/Maeve-B/buff-not-bored/pulls -X PATCH*)",
+      "Bash(git merge*)"
     ],
     "ask": [
       "Bash(gh pr create*)",

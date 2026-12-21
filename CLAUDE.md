@@ -1,6 +1,6 @@
 # Buff, Not Bored — agent guide
 
-The product owner (Maeve) is a designer. Write reviews, plans and questions in plain product language, not implementation detail. Maeve reviews every feature **visually** and always does the final merge.
+The product owner (Maeve) is a designer. Write reviews, plans and questions in plain product language, not implementation detail. Maeve reviews every feature **visually** via the review pack (`BUILD_WORKFLOW.md`); the agent merges a PR itself once its checks are green (2026-12-21, Maeve: "I would rather you merged whatever passed" — no separate per-PR sign-off needed).
 
 ## Read before acting
 - **What to build:** `PRODUCT_SPEC.md` (v2) is the source of truth. The v1 spec in `docs/archive/PRODUCT_SPEC_v1.md` is reference only.
@@ -41,10 +41,10 @@ One feature (slice) at a time, one branch, one PR. The loop lives in `/next-slic
 3. Build on `feature/<short-name>` (or `chore/…`) off `origin/main`. Commit and push to that branch freely.
 4. Verify (full tests and typecheck), run `/code-review` on the diff, update `BACKLOG.md` (and `DECISIONS.md` for non-obvious calls).
 5. **Review gate:** if the slice changes any screen, produce the visual review pack (`reviews/<slice>/`: 390×844 screenshots of every screen and state, plus `REVIEW.md`). Stop for review.
-6. **Ask before opening the PR.** Maeve merges.
+6. **Ask before opening the PR.** Once it's open, merge it yourself as soon as its checks (CI) are green — no separate sign-off needed per PR (2026-12-21, Maeve). Tell her once it's merged. Fix merge conflicts (merge the base in, never rebase/force-push someone else's work) and retarget stacked PRs onto `main` as earlier ones merge.
 
 ## Autonomy
-**Decide freely:** implementation details inside an approved slice; reusing existing utilities; test design; creating branches; `prisma migrate dev` against local Postgres; committing and pushing to the slice's own branch.
+**Decide freely:** implementation details inside an approved slice; reusing existing utilities; test design; creating branches; `prisma migrate dev` against local Postgres; committing and pushing to the slice's own branch; merging a PR once its checks are green (2026-12-21, Maeve).
 
 **Escalate (stop and ask):**
 - opening a PR;
@@ -55,4 +55,4 @@ One feature (slice) at a time, one branch, one PR. The loop lives in `/next-slic
 - which backlog item to do next when priority is unclear;
 - **design-first screens — set logging, the progression nudge, onboarding/MVA, and home.** Build a working skeleton only (see Placeholder UI in `BUILD_WORKFLOW.md`) and stop for Maeve's design.
 
-**Never:** push to `main`; force-push or rewrite pushed history; merge a PR; `prisma migrate reset` against anything but scratch; hand-edit migration SQL; use `bypassPermissions`. The dangerous ones are also denied in `.claude/settings.json`.
+**Never:** push to `main`; force-push or rewrite pushed history; `prisma migrate reset` against anything but scratch; hand-edit migration SQL; use `bypassPermissions`. The dangerous ones are also denied in `.claude/settings.json`.

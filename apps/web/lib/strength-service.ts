@@ -13,6 +13,7 @@ import {
   PRESET_PROGRAMME_1,
   presetSessionName,
   prescribeStrengthWeights,
+  type PresetProgramme,
   type PresetSession,
   startingWeightToRecord,
   type CurrentWeights,
@@ -22,27 +23,34 @@ import {
 } from "@buff-not-bored/domain";
 import type { CompletedStrengthWorkout, HistoryEntry } from "./types";
 
-/** Strength runs Preset Programme 1 (spec §10.1, DECISIONS.md D-010). */
+/**
+ * Strength's fallback programme (spec §10.1, DECISIONS.md D-010, S-012):
+ * used until your active programme loads from the server, and whenever
+ * nothing has been accepted yet (lib/actions/strength-programme.ts's
+ * `loadActiveProgramme`). The functions below all take the actual active
+ * programme explicitly — never read this constant themselves — so Strength
+ * keeps working for whichever programme you're actually on.
+ */
 export const STRENGTH_PROGRAMME = PRESET_PROGRAMME_1;
 
-/** The programme's session with this id; an unknown id (say, from an older save) falls back to the first. */
-export function strengthSessionPlan(sessionId: string): PresetSession {
-  return findPresetSession(STRENGTH_PROGRAMME, sessionId) ?? STRENGTH_PROGRAMME.sessions[0]!;
+/** The programme's session with this id; an unknown id (say, from an older save, or a session from a programme you've since replaced) falls back to the first. */
+export function strengthSessionPlan(programme: PresetProgramme, sessionId: string): PresetSession {
+  return findPresetSession(programme, sessionId) ?? programme.sessions[0]!;
 }
 
 /** "Monday · Squat and push". */
-export function strengthWorkoutName(sessionId: string): string {
-  return presetSessionName(strengthSessionPlan(sessionId));
+export function strengthWorkoutName(programme: PresetProgramme, sessionId: string): string {
+  return presetSessionName(strengthSessionPlan(programme, sessionId));
 }
 
 /** The session after this one in the rotation (D-011). */
-export function nextStrengthSessionId(sessionId: string | undefined): string {
-  return nextPresetSession(STRENGTH_PROGRAMME, sessionId).id;
+export function nextStrengthSessionId(programme: PresetProgramme, sessionId: string | undefined): string {
+  return nextPresetSession(programme, sessionId).id;
 }
 
 /** One of the programme's sessions, built and prescribed your weights. */
-export function buildStrengthSession(sessionId: string, currentWeights: CurrentWeights = {}): StrengthSession {
-  return buildPresetStrengthSession(EXERCISES, strengthSessionPlan(sessionId), { currentWeights });
+export function buildStrengthSession(programme: PresetProgramme, sessionId: string, currentWeights: CurrentWeights = {}): StrengthSession {
+  return buildPresetStrengthSession(EXERCISES, strengthSessionPlan(programme, sessionId), { currentWeights });
 }
 
 
