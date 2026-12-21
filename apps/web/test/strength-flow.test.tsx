@@ -39,7 +39,7 @@ function squatsCard(): HTMLElement {
   return cardFor("Back Squat");
 }
 
-async function startSession(user: ReturnType<typeof userEvent.setup>, day?: "Mon" | "Wed" | "Fri") {
+async function startSession(user: ReturnType<typeof userEvent.setup>, day?: "Monday" | "Wednesday" | "Friday") {
   if (day) await user.click(screen.getByRole("button", { name: day }));
   await user.click(screen.getByRole("button", { name: /start workout/i }));
 }
@@ -69,8 +69,8 @@ describe("Strength runs Preset Programme 1 (S-004, spec §10.1)", () => {
     expect(screen.getByText("Squat and push")).toBeInTheDocument();
     expect(screen.getByText("7 exercises · 19 sets")).toBeInTheDocument();
     expect(screen.getByText("3 × 6–10")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Mon" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("button", { name: "Wed" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("button", { name: "Monday" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Wednesday" })).toHaveAttribute("aria-pressed", "false");
   });
 
   it("opens on the session the rotation says is due", () => {
@@ -82,7 +82,7 @@ describe("Strength runs Preset Programme 1 (S-004, spec §10.1)", () => {
   it("lets you pick any session, and keeps your pick when the page reloads its suggestion", async () => {
     const user = userEvent.setup();
     const { rerender } = render(<StrengthScreen currentWeights={{}} nextSessionId="monday" />);
-    await user.click(screen.getByRole("button", { name: "Fri" }));
+    await user.click(screen.getByRole("button", { name: "Friday" }));
     rerender(<StrengthScreen currentWeights={{}} nextSessionId="wednesday" />);
     expect(screen.getByRole("heading", { name: "Friday" })).toBeInTheDocument();
 
@@ -145,7 +145,7 @@ describe("Strength runs Preset Programme 1 (S-004, spec §10.1)", () => {
   it("logs a timed carry with its weight, seconds first, and saves that as your starting weight", async () => {
     const user = userEvent.setup();
     render(<StrengthScreen currentWeights={{}} />);
-    await startSession(user, "Fri");
+    await startSession(user, "Friday");
 
     const carry = within(cardFor("Farmer Carry"));
     expect(carry.getAllByText("weight each (kg)")).toHaveLength(3);
@@ -159,7 +159,7 @@ describe("Strength runs Preset Programme 1 (S-004, spec §10.1)", () => {
   it("counts the woodchop per side", async () => {
     const user = userEvent.setup();
     render(<StrengthScreen currentWeights={{}} />);
-    await startSession(user, "Wed");
+    await startSession(user, "Wednesday");
     const woodchop = within(cardFor("Cable Woodchop"));
     expect(woodchop.getByText("2 × 10 per side · Cable")).toBeInTheDocument();
     expect(woodchop.getAllByText("reps / side")).toHaveLength(2);
@@ -316,7 +316,7 @@ describe("The progress notification (S-005, §7.4 — information only)", () => 
     expect(screen.getByText("Ready to go up")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /done/i }));
-    await startSession(user, "Mon");
+    await startSession(user, "Monday");
     expect(weightValues(squatsCard())).toEqual(["40", "40", "40"]);
     expect(useStrengthStore.getState().currentWeights).toEqual({ squats: 40 });
     expect(saveStartingWeight).not.toHaveBeenCalled();
@@ -370,7 +370,7 @@ describe("Light day (S-017, §6.6)", () => {
     await logAll(user, "Assisted Pull-Up", 8);
     await user.click(screen.getByRole("button", { name: /finish workout/i }));
     await user.click(screen.getByRole("button", { name: /done/i }));
-    await user.click(screen.getByRole("button", { name: "Mon" }));
+    await user.click(screen.getByRole("button", { name: "Monday" }));
 
     // Without light day, the overview shows "Ready to drop assistance: change weight" for it.
     expect(screen.getByText(/ready to drop assistance/i)).toBeInTheDocument();
@@ -459,7 +459,7 @@ describe("Ready to go up, next time you do the exercise (D-014)", () => {
     rerender(
       <StrengthScreen currentWeights={{ squats: 40 }} lastTime={{ squats: { workoutId: "phone", dateIso: "2999-01-01", weight: 40, sets: [short, short, short] } }} />,
     );
-    await user.click(screen.getByRole("button", { name: "Mon" }));
+    await user.click(screen.getByRole("button", { name: "Monday" }));
     expect(screen.queryByRole("link", { name: "Ready to go up: change weight" })).not.toBeInTheDocument();
   });
 
@@ -496,7 +496,7 @@ describe("Ready to go up, next time you do the exercise (D-014)", () => {
 
     await user.click(screen.getByRole("button", { name: /finish workout/i }));
     await user.click(screen.getByRole("button", { name: /done/i }));
-    await user.click(screen.getByRole("button", { name: "Mon" }));
+    await user.click(screen.getByRole("button", { name: "Monday" }));
     expect(screen.getByRole("link", { name: "Ready to go up: change weight" })).toBeInTheDocument();
   });
 });
@@ -525,7 +525,7 @@ describe("Strength — your weights (S-002)", () => {
 
     await user.click(screen.getByRole("button", { name: /finish workout/i }));
     await user.click(screen.getByRole("button", { name: /done/i }));
-    await startSession(user, "Mon");
+    await startSession(user, "Monday");
     expect(weightValues(squatsCard())).toEqual(["20.25", "20.25", "20.25"]);
   });
 

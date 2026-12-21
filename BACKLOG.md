@@ -96,7 +96,7 @@ _Spec §12 Phase 1 item 12, §14 decision 8. Breakdown approved 2026-10-26; answ
 - Notes: dumbbell, bodyweight and bar-friendly exercises so every pattern has options: goblet squat, DB Romanian deadlift, glute bridge (+ single-leg), reverse lunge, step-up, dead bug, side plank, push-up progression, pull-up, chin-up, negative and band-assisted pull-up, and so on. Light alternatives wherever one exists. Classic Circuit and Strength stay on their own lists (D-012). Data only, no schema change.
 - Done when: a dumbbells-only or knee-limited profile has an option for every pattern the library can reasonably cover.
 
-### S-010 · Programme model and the rule checker — status: in-review (PR #22)
+### S-010 · Programme model and the rule checker — status: done (PR #22)
 - Epic: R-01 (item 12) · Spec: §9.3, §6.4
 - Screens: none
 - Design-first: no
@@ -104,36 +104,40 @@ _Spec §12 Phase 1 item 12, §14 decision 8. Breakdown approved 2026-10-26; answ
 - Notes: one shape for preset and generated programmes (sessions → slots, source, goal, explanations). An automatic checker for every §6.4 hard rule; a weekly pattern that's impossible for your equipment or limitations counts as an explained gap (D-016).
 - Done when: Preset Programme 1 is expressed in the shared shape and passes the checker.
 
-### S-011 · The generator — status: in-review (PR #23, stacked on #22)
+### S-011 · The generator — status: in-review (PR #23 merged, but into a branch that itself merged into main *before* #23 landed on it — so the generator isn't in main yet; it rides along with #24, which already contains it)
 - Epic: R-01 (item 12) · Spec: §6.1–§6.6, §4.1, §9.3
 - Screens: none
 - Design-first: no
-- Depends on: S-008, S-009, S-010
+- Depends on: S-008 ✅, S-009 ✅, S-010 ✅ (PR #22, merged)
 - Notes: profile → programme. Full body, 2–4 days; strength, hypertrophy or general fitness plus emphasis; existing library only; limitations, avoids and equipment respected; plain-language explanations for every choice; choices per D-016. Required tests: the same profile gives the same programme; the rule checker passes across a spread of profiles (2 or 4 days, dumbbells only, knee limitation, beginner, advanced); Maeve's profile is compared side by side with Preset 1.
 - Notes (S-009 review): count only compound exercises when checking pattern coverage (dead hang and scapular pull-up are filed under vertical pull but don't cover it).
+- Notes (review): "general fitness" has no §6.3 row of its own — treated as hypertrophy's rep range and double progression, the closest existing row (D-024). No splits yet even at 4 days/week: needs-profile.ts's Phase 1 scope is full body only, and collects no split preference to generate one from.
 - Done when: the required tests pass, and Maeve's generated programme reads as sensible next to Preset 1.
 
-### S-012 · Your programme: one at a time — status: todo
+### S-012 · Your programme: one at a time — status: in-review (PR #24)
 - Epic: R-01 (item 12) · Spec: §9.3, §5.4
 - Screens: Strength overview (shows your programme's name)
 - Design-first: no
-- Depends on: S-010
-- Notes: **schema change** (your programme, stored). You always have exactly one programme, Preset 1 by default; accepting a generated one replaces it (D-019). Replaced versions are kept for history and progress but can't be switched back to from a list. Edits are limited to regenerate and swap-a-slot. Strength runs your programme with the same next-due rotation (D-011).
+- Depends on: S-010 ✅ (PR #22, merged), S-011 (PR #23, merged into an orphaned branch — carried into main by this PR instead, see S-011's note)
+- Notes: **schema change** (your programme, stored — approved by Maeve 2026-12-19). You always have exactly one programme, Preset 1 by default; accepting a generated one replaces it (D-019). Replaced versions are kept for history and progress but can't be switched back to from a list. Edits are limited to regenerate and swap-a-slot (not built yet — no screen calls `acceptProgramme` until S-013). Strength runs your programme with the same next-due rotation (D-011).
+- Notes (review): the session picker's grid now sizes to the active programme's session count (2–4) instead of a fixed 3. Its button labels used to collide for non-weekday session names (e.g. "Day 1"/"Day 2" both showed "Day"); per Maeve's feedback (2026-12-21), it now shows the full label at a smaller size instead of truncating to 3 letters.
 - Done when: accepting a new programme changes what Strength offers; what you've already logged is untouched; Preset 1 still works exactly as before.
 
-### S-013 · Review your generated programme — status: todo
+### S-013 · Review your generated programme — status: in-review (PR #26, stacked on #24)
 - Epic: R-01 (item 12) · Spec: §12 Phase 1 item 12 (review step), §9.3
 - Screens: review screen: sessions, slots, explanations; accept / regenerate
 - Design-first: yes. Working skeleton only, then stop for Maeve's design.
-- Depends on: S-011, S-012, and logging (R-01 item 3)
+- Depends on: S-011 ✅ (PR #23, merged), S-012 (PR #24), and logging (R-01 item 3)
+- Notes (review, D-026): "Regenerate" re-runs the deterministic generator, so it gives back the same programme unless your training needs changed — flagged as a question for Maeve, since a real "give me a different one" needs the generator to have some source of variation, which it doesn't yet.
 - Done when: you can generate from your profile, read every explanation, regenerate, and accept it as your programme (replacing the current one, D-019).
 
-### S-014 · Swap a slot before accepting — status: todo
+### S-014 · Swap a slot before accepting — status: in-review (PR #27, stacked on #26/feature/review-programme)
 - Epic: R-01 (item 12) · Spec: §12 Phase 1 item 12, §9.2, §6.4
 - Screens: the review screen (skeleton)
 - Design-first: yes
 - Depends on: S-013
 - Notes: candidates from the same swap group and pattern, filtered by equipment, limitations and avoids, then re-checked against the hard rules, with the explanation updated.
+- Notes (2026-12-21): built on `feature/swap-before-accepting`, off `feature/review-programme` (stacks on #26 the same way #26 stacks on #24). A new domain module (`programme-swap.ts`) finds candidates and swaps a slot; accepting sends your swaps as an intent and the server re-validates and applies them, never trusting the client's programme (CLAUDE.md rule 2). Review pack in `reviews/swap-before-accepting/`.
 - Done when: any slot can be swapped for a valid alternative, and the programme still passes the checker.
 
 ## Now (epic R-01 · Phase 1 — Conversation and check-ins)
