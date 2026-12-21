@@ -88,7 +88,7 @@ _Spec §12 Phase 1 item 12, §14 decision 8. Breakdown approved 2026-10-26; answ
 - Notes: **schema change** (a needs-profile table). The AI chat (item 11) fills in the same profile later. The AI only collects and structures; it never generates (§4.1).
 - Done when: you can enter, save, reload and edit your needs profile.
 
-### S-009 · Library additions for the generator — status: in-review (PR #19)
+### S-009 · Library additions for the generator — status: done (PR #19)
 - Epic: R-01 (item 1, part) · Spec: §10.2, §9.1, §6.6
 - Screens: Exercises list
 - Design-first: no
@@ -96,7 +96,7 @@ _Spec §12 Phase 1 item 12, §14 decision 8. Breakdown approved 2026-10-26; answ
 - Notes: dumbbell, bodyweight and bar-friendly exercises so every pattern has options: goblet squat, DB Romanian deadlift, glute bridge (+ single-leg), reverse lunge, step-up, dead bug, side plank, push-up progression, pull-up, chin-up, negative and band-assisted pull-up, and so on. Light alternatives wherever one exists. Classic Circuit and Strength stay on their own lists (D-012). Data only, no schema change.
 - Done when: a dumbbells-only or knee-limited profile has an option for every pattern the library can reasonably cover.
 
-### S-010 · Programme model and the rule checker — status: in-review (PR #22)
+### S-010 · Programme model and the rule checker — status: done (PR #22)
 - Epic: R-01 (item 12) · Spec: §9.3, §6.4
 - Screens: none
 - Design-first: no
@@ -104,7 +104,7 @@ _Spec §12 Phase 1 item 12, §14 decision 8. Breakdown approved 2026-10-26; answ
 - Notes: one shape for preset and generated programmes (sessions → slots, source, goal, explanations). An automatic checker for every §6.4 hard rule; a weekly pattern that's impossible for your equipment or limitations counts as an explained gap (D-016).
 - Done when: Preset Programme 1 is expressed in the shared shape and passes the checker.
 
-### S-011 · The generator — status: in-review (PR #23, stacked on PR #22)
+### S-011 · The generator — status: done (PR #23)
 - Epic: R-01 (item 12) · Spec: §6.1–§6.6, §4.1, §9.3
 - Screens: none
 - Design-first: no
@@ -114,7 +114,7 @@ _Spec §12 Phase 1 item 12, §14 decision 8. Breakdown approved 2026-10-26; answ
 - Notes (review): "general fitness" has no §6.3 row of its own — treated as hypertrophy's rep range and double progression, the closest existing row (D-024). No splits yet even at 4 days/week: needs-profile.ts's Phase 1 scope is full body only, and collects no split preference to generate one from.
 - Done when: the required tests pass, and Maeve's generated programme reads as sensible next to Preset 1.
 
-### S-012 · Your programme: one at a time — status: in-review (PR #24, stacked on #22)
+### S-012 · Your programme: one at a time — status: in-review (PR #24)
 - Epic: R-01 (item 12) · Spec: §9.3, §5.4
 - Screens: Strength overview (shows your programme's name)
 - Design-first: no
@@ -158,13 +158,14 @@ _Spec §5.1, §5.2, §6.6, §12 Phase 1 items 9, 10 and 13; decision 9 (D-018). 
 - Notes: **schema change** (check-in answers saved with the day's workout, §9.4). Optional: one tap each, and skippable.
 - Done when: a returning user is checked in on Home, and the answers are saved with that day's workout.
 
-### S-017 · Light day — status: todo
+### S-017 · Light day — status: in-progress (built, review pack ready, PR not yet opened)
 - Epic: R-01 (item 5) · Spec: §6.6, §9.4
 - Screens: Strength overview (a light-day switch), skeleton
 - Design-first: partly (set logging stays a skeleton)
 - Depends on: nothing
 - Notes: **schema change** (a light-day flag on the workout). Each exercise becomes its light alternative, or keeps the same exercise with one fewer set (D-016). Light days never trigger "ready to go up".
 - Notes (S-009): look light alternatives up in the whole library (EXERCISES); they can point beyond the classic 33.
+- Notes (2026-12-21): built on `feature/light-day` (off `origin/main`, not stacked), visual review pack already in `reviews/light-day/`. Waiting on Maeve to say go-ahead to open the PR.
 - Done when: any Strength session can be switched to a light day before starting, and a light day never shows "ready to go up".
 
 ### S-018 · Adapting from your check-in — status: todo
@@ -212,3 +213,13 @@ _Spec §5.1, §5.2, §6.6, §12 Phase 1 items 9, 10 and 13; decision 9 (D-018). 
 - PR #7 · Agent workflow scaffolding, roadmap and CI (`chore/agent-workflow-scaffolding`)
 - PR #8 · S-001 Exercise library in the new shape (`feature/library-v2`)
 - PR #9 · S-002 Your weights move out of the library (`feature/user-weights`)
+- PR #10 · S-003 New exercises for Preset Programme 1 (`feature/preset-library`)
+- PR #11 · Park the History screen, data capture unchanged (`chore/park-history`) — relates to S-007
+- PR #12 · S-004 Preset Programme 1 replaces today's Strength session (`feature/preset-programme`)
+- PR #13 · S-005 Progression becomes a nudge (`feature/progression-nudge`)
+- PR #14 · S-006 kg or lb in Settings (`feature/weight-units`)
+- PR #15 · chore: Phase 1 plan — scoped generator, home conversation, check-ins (`chore/generator-in-mvp`)
+- PR #16 · S-008 Your training needs profile (`feature/needs-profile`)
+- PR #17 · S-015 Setup conversation on Home (`feature/setup-conversation`)
+- PR #18 · S-016 Daily check-in on Home (`feature/check-in`)
+- PR #19 · S-009 Library additions for the generator (`feature/library-expansion`)
