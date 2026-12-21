@@ -13,7 +13,13 @@
 import { assessReadiness, countCompletedSets, hasConsecutiveHardFeedback, isSetLogged, type Feedback, type RepeatedFailureChoice } from "@buff-not-bored/domain";
 import Link from "next/link";
 import { useState } from "react";
-import { clearExerciseFeedback, getRecentExerciseFeedback, recordExerciseFeedback } from "@/lib/exercise-feedback";
+import {
+  clearExerciseFeedback,
+  getRecentExerciseFeedback,
+  markFeedbackGivenThisSession,
+  recordExerciseFeedback,
+  wasFeedbackGivenThisSession,
+} from "@/lib/exercise-feedback";
 import { formatDurationMinutes, formatReadiness } from "@/lib/format";
 import { useStrengthStore } from "@/lib/strength-store";
 import { useWeightUnit } from "@/lib/weight-unit";
@@ -40,11 +46,29 @@ export function StrengthComplete() {
   const { completed, total } = countCompletedSets(session);
   const durationMs = (completedAt ?? Date.now()) - (startedAt ?? completedAt ?? Date.now());
 
-  const [recordedFeedback, setRecordedFeedback] = useState<Record<string, Feedback>>({});
+  // Identifies this completed session so a remount (e.g. following the
+  // readiness link to an exercise page and back) can recover which
+  // exercises already got feedback, instead of re-showing the picker and
+  // risking a second, spurious entry in that exercise's history.
+  const sessionKey = String(completedAt ?? startedAt ?? 0);
+
+  const [recordedFeedback, setRecordedFeedback] = useState<Record<string, Feedback>>(() => {
+    const initial: Record<string, Feedback> = {};
+    for (const se of session.exercises) {
+      const exerciseId = se.exercise.id;
+      if (wasFeedbackGivenThisSession(exerciseId, sessionKey)) {
+        const history = getRecentExerciseFeedback(exerciseId);
+        const last = history[history.length - 1];
+        if (last) initial[exerciseId] = last;
+      }
+    }
+    return initial;
+  });
   const [resolvedChoice, setResolvedChoice] = useState<Record<string, RepeatedFailureChoice>>({});
 
   function giveFeedback(exerciseId: string, feedback: Feedback) {
     recordExerciseFeedback(exerciseId, feedback);
+    markFeedbackGivenThisSession(exerciseId, sessionKey);
     setRecordedFeedback((current) => ({ ...current, [exerciseId]: feedback }));
   }
 

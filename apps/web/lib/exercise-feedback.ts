@@ -51,3 +51,32 @@ export function clearExerciseFeedback(exerciseId: string): void {
     // Best-effort — never block or throw for the caller.
   }
 }
+
+const GIVEN_KEY_PREFIX = "buff-not-bored:exercise-feedback-given:";
+
+function givenKey(exerciseId: string, sessionKey: string): string {
+  return `${GIVEN_KEY_PREFIX}${sessionKey}:${exerciseId}`;
+}
+
+/**
+ * Whether feedback was already given for this exercise in this completed
+ * session. Kept in sessionStorage (not component state) so a remount of the
+ * summary screen — e.g. following the readiness link to an exercise page and
+ * back — doesn't re-show the picker and risk a second, spurious entry in the
+ * history `recordExerciseFeedback` keeps.
+ */
+export function wasFeedbackGivenThisSession(exerciseId: string, sessionKey: string): boolean {
+  try {
+    return sessionStorage.getItem(givenKey(exerciseId, sessionKey)) !== null;
+  } catch {
+    return false;
+  }
+}
+
+export function markFeedbackGivenThisSession(exerciseId: string, sessionKey: string): void {
+  try {
+    sessionStorage.setItem(givenKey(exerciseId, sessionKey), "1");
+  } catch {
+    // Best-effort — never block or throw for the caller.
+  }
+}

@@ -573,6 +573,21 @@ describe("Repeated failure: two hard sessions in a row (S-019, §6.6)", () => {
     expect(screen.queryByText(/two sessions running/)).not.toBeInTheDocument();
   });
 
+  it("keeps a session's feedback logged across a remount, rather than re-showing the picker", async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<StrengthScreen currentWeights={{}} />);
+    await finishAndGiveFeedback(user, "Too hard");
+    unmount();
+
+    // Simulate following the readiness link to an exercise page and back:
+    // the store's session is untouched (no "Done"/startNewWorkout), only
+    // the component remounts.
+    render(<StrengthScreen currentWeights={{}} />);
+
+    expect(screen.getByText('Logged as “Too hard”.')).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Too hard" })).not.toBeInTheDocument();
+  });
+
   it("doesn't trigger when only one of the last two sessions was hard", async () => {
     const user = userEvent.setup();
     const { unmount } = render(<StrengthScreen currentWeights={{}} />);

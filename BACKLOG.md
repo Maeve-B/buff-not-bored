@@ -180,6 +180,7 @@ _Spec §5.1, §5.2, §6.6, §12 Phase 1 items 9, 10 and 13; decision 9 (D-018). 
 - Depends on: set logging with Easy…Failed feedback (R-01 item 3, waiting on Maeve's design)
 - Notes: if an exercise is "Too hard" or "Failed" in two consecutive sessions, the app suggests hold, reduce or swap, and you choose.
 - Notes (2026-12-21, D-029): built barebones per Maeve's go-ahead, since real set-level feedback still has no schema or design. Feedback is one tap per exercise per session (not per set), kept device-local in localStorage (same pattern as light day, D-027) rather than a schema change. On `feature/two-hard-sessions`, off `origin/main`.
+- Notes (code review): a session's feedback is now also remembered for the length of that session (sessionStorage), so following the readiness link to an exercise page and back doesn't re-show the picker and risk double-logging.
 - Done when: two hard sessions running on an exercise bring up the three choices, and nothing changes until you pick one.
 
 ## Discovered (untriaged)
