@@ -131,12 +131,13 @@ _Spec §12 Phase 1 item 12, §14 decision 8. Breakdown approved 2026-10-26; answ
 - Notes (review, D-026): "Regenerate" re-runs the deterministic generator, so it gives back the same programme unless your training needs changed — flagged as a question for Maeve, since a real "give me a different one" needs the generator to have some source of variation, which it doesn't yet.
 - Done when: you can generate from your profile, read every explanation, regenerate, and accept it as your programme (replacing the current one, D-019).
 
-### S-014 · Swap a slot before accepting — status: todo
+### S-014 · Swap a slot before accepting — status: in-progress (built, review pack ready, PR not yet opened)
 - Epic: R-01 (item 12) · Spec: §12 Phase 1 item 12, §9.2, §6.4
 - Screens: the review screen (skeleton)
 - Design-first: yes
 - Depends on: S-013
 - Notes: candidates from the same swap group and pattern, filtered by equipment, limitations and avoids, then re-checked against the hard rules, with the explanation updated.
+- Notes (2026-12-21): built on `feature/swap-before-accepting`, off `feature/review-programme` (stacks on #26 the same way #26 stacks on #24). A new domain module (`programme-swap.ts`) finds candidates and swaps a slot; accepting sends your swaps as an intent and the server re-validates and applies them, never trusting the client's programme (CLAUDE.md rule 2). Review pack in `reviews/swap-before-accepting/`.
 - Done when: any slot can be swapped for a valid alternative, and the programme still passes the checker.
 
 ## Now (epic R-01 · Phase 1 — Conversation and check-ins)

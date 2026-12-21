@@ -122,3 +122,5 @@ export {
 } from "./engine/programme-checker.js";
 
 export { generateProgramme } from "./engine/programme-generator.js";
+
+export { getSwapCandidates, swapProgrammeSlot, type SwapSlotResult } from "./engine/programme-swap.js";
