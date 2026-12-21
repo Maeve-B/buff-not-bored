@@ -87,7 +87,7 @@ export function buildStrengthSessionFromTemplate(
     };
   });
 
-  return { exercises };
+  return { exercises, isLightDay: false };
 }
 
 /** Builds the default Classic Strength session directly from the library, using the same authored PROGRAMME_TEMPLATE Circuit uses. */
@@ -103,7 +103,7 @@ export function buildDefaultStrengthSession(library: Exercise[], options: BuildS
 export function buildPresetStrengthSession(
   library: Exercise[],
   session: PresetSession,
-  options: Pick<BuildStrengthSessionOptions, "currentWeights"> = {},
+  options: Pick<BuildStrengthSessionOptions, "currentWeights"> & { isLightDay?: boolean } = {},
 ): StrengthSession {
   const libraryById = new Map(library.map((exercise) => [exercise.id, exercise]));
 
@@ -145,7 +145,7 @@ export function buildPresetStrengthSession(
     };
   });
 
-  return { exercises };
+  return { exercises, isLightDay: options.isLightDay ?? false };
 }
 
 /** One exercise re-prescribed at `weight` (or none): its recommendation and every set not yet logged. Logged sets keep what was lifted. */
@@ -170,6 +170,7 @@ export function prescribeStrengthWeights(
   mode: "all" | "blanks",
 ): StrengthSession {
   return {
+    ...session,
     exercises: session.exercises.map((strengthExercise) => {
       if (mode === "blanks" && strengthExercise.recommendation !== undefined) return strengthExercise;
       return prescribe(strengthExercise, currentWeightFor(strengthExercise.exercise, currentWeights));
@@ -185,6 +186,7 @@ export function prescribeStrengthWeights(
  */
 export function applyStartingWeight(session: StrengthSession, exerciseId: string, weight: number): StrengthSession {
   return {
+    ...session,
     exercises: session.exercises.map((strengthExercise) =>
       strengthExercise.exercise.id !== exerciseId || strengthExercise.recommendation !== undefined
         ? strengthExercise

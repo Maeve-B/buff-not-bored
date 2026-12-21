@@ -159,14 +159,14 @@ _Spec §5.1, §5.2, §6.6, §12 Phase 1 items 9, 10 and 13; decision 9 (D-018). 
 - Notes: **schema change** (check-in answers saved with the day's workout, §9.4). Optional: one tap each, and skippable.
 - Done when: a returning user is checked in on Home, and the answers are saved with that day's workout.
 
-### S-017 · Light day — status: in-progress (built, review pack ready, PR not yet opened)
+### S-017 · Light day — status: in-review (PR #25)
 - Epic: R-01 (item 5) · Spec: §6.6, §9.4
 - Screens: Strength overview (a light-day switch), skeleton
 - Design-first: partly (set logging stays a skeleton)
 - Depends on: nothing
 - Notes: **schema change** (a light-day flag on the workout). Each exercise becomes its light alternative, or keeps the same exercise with one fewer set (D-016). Light days never trigger "ready to go up".
 - Notes (S-009): look light alternatives up in the whole library (EXERCISES); they can point beyond the classic 33.
-- Notes (2026-12-21): built on `feature/light-day` (off `origin/main`, not stacked), visual review pack already in `reviews/light-day/`. Waiting on Maeve to say go-ahead to open the PR.
+- Notes (2026-12-21): built on `feature/light-day` (off `origin/main`, not stacked), visual review pack in `reviews/light-day/`. Per Maeve's feedback, the switch now remembers your last choice between sessions (D-027) instead of always starting off — stored per-device in localStorage, no schema change. Waiting on Maeve to say go-ahead to open the PR.
 - Done when: any Strength session can be switched to a light day before starting, and a light day never shows "ready to go up".
 
 ### S-018 · Adapting from your check-in — status: todo
@@ -205,6 +205,7 @@ _Spec §5.1, §5.2, §6.6, §12 Phase 1 items 9, 10 and 13; decision 9 (D-018). 
 - `server-only` (a tiny Next.js package) would guard server-side modules such as lib/settings.ts from ever being imported in the browser. Not added: it's a new dependency, so it needs your OK.
 - "Today" (check-ins, the rotation's dates) comes from the clock of the computer running the app. That's right while it runs on Maeve's Mac; a hosted server would need the phone's date and time zone (S-016 review).
 - Saving on the exercise page used to fail for an exercise never done in a workout (no database row yet). Fixed in S-003; first-use weight saves get the same fix.
+- Light day (S-017): a few exercises list more than one light alternative (Back Squat, Deadlift, DB Bench Press, Overhead Press) — the first one listed isn't always the shape that fits the slot (reps vs. timed). Fixed in S-017 to check the whole ranked list, not just the first entry.
 
 ## Done
 - PR #1 · Architecture proposal and Phase 1–2 domain engine (v1 rules)

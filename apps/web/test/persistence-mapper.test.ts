@@ -166,7 +166,7 @@ describe("toLoggedWorkoutInput — Classic Strength", () => {
     ],
   };
 
-  const session: StrengthSession = { exercises: [strengthExercise] };
+  const session: StrengthSession = { exercises: [strengthExercise], isLightDay: false };
 
   it("maps every set, and keeps base/adjustments/final distinct from each set's actual performance", () => {
     const snapshot: StrengthWorkoutSnapshot = {
@@ -203,7 +203,7 @@ describe("toLoggedWorkoutInput — Classic Strength", () => {
       workoutName: "Full Body Strength",
       workoutType: "classic_strength",
       status: "in_progress",
-      session: { exercises: [bodyweightExercise] },
+      session: { exercises: [bodyweightExercise], isLightDay: false },
     };
 
     const input = toLoggedWorkoutInput(snapshot);
@@ -221,13 +221,14 @@ describe("toLoggedWorkoutInput — Classic Strength", () => {
       workoutName: "Monday · Squat and push",
       workoutType: "classic_strength",
       status: "in_progress",
-      session: { exercises: [] },
+      session: { exercises: [], isLightDay: true },
       programmeId: "preset-programme-1",
       scheduledWorkoutId: "monday",
     };
     const input = toLoggedWorkoutInput(snapshot);
     expect(input.programmeId).toBe("preset-programme-1");
     expect(input.scheduledWorkoutId).toBe("monday");
+    expect(input.isLightDay).toBe(true);
   });
 });
 

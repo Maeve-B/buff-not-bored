@@ -102,7 +102,7 @@ describe("persistWorkoutSnapshot — real database", () => {
       workoutName: "Full Body Strength",
       workoutType: "classic_strength",
       status: "completed",
-      session: { exercises: [strengthExercise] },
+      session: { exercises: [strengthExercise], isLightDay: false },
     };
 
     const result = await persistWorkoutSnapshot(snapshot);
@@ -111,6 +111,7 @@ describe("persistWorkoutSnapshot — real database", () => {
 
     const record = await getWorkoutById(result.id);
     expect(record!.workoutType).toBe("classic_strength");
+    expect(record!.isLightDay).toBe(false);
     const exercise = record!.exercises[0]!;
     expect(exercise.baseWeight).toBe(40);
     expect(exercise.adjustments).toEqual([{ type: "percentage", percent: -20, reason: "felt heavy" }]);

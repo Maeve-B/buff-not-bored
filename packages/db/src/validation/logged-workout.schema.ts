@@ -65,6 +65,7 @@ export const loggedWorkoutSchema = z.object({
   programmeId: z.string().min(1).optional(),
   weekNumber: z.number().int().positive().optional(),
   scheduledWorkoutId: z.string().min(1).optional(),
+  isLightDay: z.boolean().optional(),
   exercises: z.array(loggedWorkoutExerciseSchema).min(1, "a workout must contain at least one exercise"),
 }) satisfies z.ZodType<LoggedWorkoutInput>;
 

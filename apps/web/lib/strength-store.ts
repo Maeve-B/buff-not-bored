@@ -14,6 +14,7 @@ import { countCompletedSets, hasLoggedSet, isSetLogged } from "@buff-not-bored/d
 import { create } from "zustand";
 import { persistWorkoutSnapshot } from "./actions/save-workout";
 import { clearFallbackSnapshotIfRevision, writeFallbackSnapshot } from "./local-fallback";
+import { readRememberedLightDay, writeRememberedLightDay } from "./light-day-preference";
 import { mergeServerWeights, persistStartingWeight, type WeightSaveError } from "./starting-weight";
 import {
   buildStrengthSession,
@@ -44,6 +45,8 @@ interface StrengthAppData {
   session: StrengthSession;
   /** Your weights, loaded by the page from the server; first-use weights are added here as you log them. */
   currentWeights: CurrentWeights;
+  /** Mirrors `session.isLightDay` for convenience — kept in sync wherever the session is rebuilt. */
+  isLightDay: boolean;
   status: WorkoutStatus;
   startedAt?: number;
   completedAt?: number;
@@ -67,6 +70,10 @@ interface StrengthAppActions {
   applyNextSession: (sessionId: string) => void;
   /** Picks one of the programme's sessions before starting. */
   chooseSession: (sessionId: string) => void;
+  /** Switches today's session to/from a light day (§6.6) — only while it hasn't started. */
+  toggleLightDay: () => void;
+  /** Applies your remembered light-day choice (D-027) — client-only, called once after mount so the server's first render (always off) isn't contradicted mid-render. */
+  applyRememberedLightDay: () => void;
   startWorkout: () => void;
   logSet: (exerciseId: string, setNumber: number, input: StrengthSetLogInput) => void;
   completeWorkout: () => void;
@@ -75,18 +82,28 @@ interface StrengthAppActions {
 
 type StrengthAppState = StrengthAppData & StrengthAppActions;
 
+/**
+ * `isLightDay` defaults to false, never to `readRememberedLightDay()` —
+ * this runs during SSR too (no `window`), and reading real localStorage
+ * only on the client would make the server's first render disagree with
+ * the client's, which React treats as a hydration error. The remembered
+ * choice is applied client-only, after mount, by `applyRememberedLightDay`
+ * (see StrengthScreen.tsx) and explicitly by `startNewWorkout` below.
+ */
 function freshData(
   programme: PresetProgramme = STRENGTH_PROGRAMME,
   currentWeights: CurrentWeights = {},
   sessionId: string = nextStrengthSessionId(programme, undefined),
+  isLightDay = false,
 ): StrengthAppData {
   return {
     workoutId: crypto.randomUUID(),
     programme,
     sessionId,
     sessionChosen: false,
-    session: buildStrengthSession(programme, sessionId, currentWeights),
+    session: buildStrengthSession(programme, sessionId, currentWeights, isLightDay),
     currentWeights,
+    isLightDay,
     status: "idle",
     startedAt: undefined,
     completedAt: undefined,
@@ -208,19 +225,35 @@ export const useStrengthStore = create<StrengthAppState>((set, get) => {
     applyProgramme: (programme) =>
       set((state) => {
         if (state.status !== "idle" || state.programme.id === programme.id) return {};
-        return { programme, sessionChosen: false, session: buildStrengthSession(programme, state.sessionId, state.currentWeights) };
+        return { programme, sessionChosen: false, session: buildStrengthSession(programme, state.sessionId, state.currentWeights, state.isLightDay) };
       }),
 
     applyNextSession: (sessionId) =>
       set((state) => {
         if (state.status !== "idle" || state.sessionChosen || state.sessionId === sessionId) return {};
-        return { sessionId, session: buildStrengthSession(state.programme, sessionId, state.currentWeights) };
+        return { sessionId, session: buildStrengthSession(state.programme, sessionId, state.currentWeights, state.isLightDay) };
       }),
 
     chooseSession: (sessionId) =>
       set((state) => {
         if (state.status !== "idle") return {};
-        return { sessionId, sessionChosen: true, session: buildStrengthSession(state.programme, sessionId, state.currentWeights) };
+        return { sessionId, sessionChosen: true, session: buildStrengthSession(state.programme, sessionId, state.currentWeights, state.isLightDay) };
+      }),
+
+    toggleLightDay: () =>
+      set((state) => {
+        if (state.status !== "idle") return {};
+        const isLightDay = !state.isLightDay;
+        writeRememberedLightDay(isLightDay);
+        return { isLightDay, session: buildStrengthSession(state.programme, state.sessionId, state.currentWeights, isLightDay) };
+      }),
+
+    applyRememberedLightDay: () =>
+      set((state) => {
+        if (state.status !== "idle") return {};
+        const isLightDay = readRememberedLightDay();
+        if (isLightDay === state.isLightDay) return {};
+        return { isLightDay, session: buildStrengthSession(state.programme, state.sessionId, state.currentWeights, isLightDay) };
       }),
 
     startWorkout: () => {
@@ -267,11 +300,14 @@ export const useStrengthStore = create<StrengthAppState>((set, get) => {
       set((state) => {
         const advanced = hasLoggedSet(state.session);
         const sessionId = advanced ? nextStrengthSessionId(state.programme, state.sessionId) : state.sessionId;
-        // Only a finished session counts as "last time", as on the server.
-        const finished = state.status === "completed" ? lastTimeFrom(state.workoutId, todayIso(), state.session) : {};
+        // Only a finished, non-light-day session counts as "last time" (§6.6: a light day never seeds a future nudge either).
+        const finished =
+          state.status === "completed" && !state.session.isLightDay ? lastTimeFrom(state.workoutId, todayIso(), state.session) : {};
         const lastTimeThisTab = { ...state.lastTimeThisTab, ...finished };
         return {
-          ...freshData(state.programme, state.currentWeights, sessionId),
+          // Explicit, not freshData's default: this runs from a click, not SSR, so reading the
+          // remembered choice (D-027) here carries it into the next workout with no hydration risk.
+          ...freshData(state.programme, state.currentWeights, sessionId, readRememberedLightDay()),
           sessionChosen: advanced,
           history: state.history,
           lastTimeThisTab,

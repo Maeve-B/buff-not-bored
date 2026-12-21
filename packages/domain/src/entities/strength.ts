@@ -55,6 +55,8 @@ export interface StrengthExercise {
 
 export interface StrengthSession {
   exercises: StrengthExercise[];
+  /** True for a session built via applyLightDay (§6.6) — never triggers a progression nudge, and its own performance is never used as the basis for a future one. */
+  isLightDay: boolean;
 }
 
 /** A set counts as logged once reps or seconds are recorded. */

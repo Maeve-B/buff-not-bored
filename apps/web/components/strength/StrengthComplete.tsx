@@ -77,11 +77,13 @@ export function StrengthComplete() {
     setResolvedChoice((current) => ({ ...current, [exerciseId]: choice }));
   }
 
-  // One readiness notification per exercise you logged (§7.4, D-014).
-  const notifications = session.exercises.flatMap((se) => {
-    const readiness = assessReadiness(se);
-    return readiness ? [{ se, readiness }] : [];
-  });
+  // One readiness notification per exercise you logged (§7.4, D-014) — none on a light day (§6.6).
+  const notifications = session.isLightDay
+    ? []
+    : session.exercises.flatMap((se) => {
+        const readiness = assessReadiness(se);
+        return readiness ? [{ se, readiness }] : [];
+      });
 
   // Exercises you actually did a set of, for the feedback picker (S-019) below.
   const loggedExercises = session.exercises.filter((se) => se.sets.some(isSetLogged));

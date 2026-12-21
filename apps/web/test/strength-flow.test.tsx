@@ -18,6 +18,7 @@ vi.mock("@/lib/actions/exercise-capability", () => ({
 }));
 
 beforeEach(() => {
+  localStorage.clear(); // light day's remembered choice (S-017, D-027) persists here — isolate each test from it
   useStrengthStore.setState(getInitialStrengthState());
   vi.mocked(saveStartingWeight).mockClear();
   vi.mocked(persistWorkoutSnapshot).mockClear();
@@ -41,6 +42,23 @@ function squatsCard(): HTMLElement {
 async function startSession(user: ReturnType<typeof userEvent.setup>, day?: "Monday" | "Wednesday" | "Friday") {
   if (day) await user.click(screen.getByRole("button", { name: day }));
   await user.click(screen.getByRole("button", { name: /start workout/i }));
+}
+
+/** Logs every set of an exercise at the given reps (or seconds), optionally retyping the weight. */
+async function logAll(user: ReturnType<typeof userEvent.setup>, name: string, amount: number, weight?: string) {
+  const card = within(cardFor(name));
+  const sets = card.getAllByRole("button", { name: /^Complete set \d$/ }).length;
+  for (let n = 1; n <= sets; n++) {
+    const box = card.getByRole("spinbutton", { name: new RegExp(`^Set ${n} (reps|duration)$`) });
+    await user.clear(box);
+    await user.type(box, String(amount));
+    if (weight !== undefined) {
+      const weightBox = card.getByRole("spinbutton", { name: `Set ${n} weight` });
+      await user.clear(weightBox);
+      await user.type(weightBox, weight);
+    }
+    await user.click(card.getByRole("button", { name: `Complete set ${n}` }));
+  }
 }
 
 describe("Strength runs Preset Programme 1 (S-004, spec §10.1)", () => {
@@ -226,23 +244,6 @@ describe("Strength — per-set logging and the summary", () => {
 });
 
 describe("The progress notification (S-005, §7.4 — information only)", () => {
-  /** Logs every set of an exercise at the given reps (or seconds), optionally retyping the weight. */
-  async function logAll(user: ReturnType<typeof userEvent.setup>, name: string, amount: number, weight?: string) {
-    const card = within(cardFor(name));
-    const sets = card.getAllByRole("button", { name: /^Complete set \d$/ }).length;
-    for (let n = 1; n <= sets; n++) {
-      const box = card.getByRole("spinbutton", { name: new RegExp(`^Set ${n} (reps|duration)$`) });
-      await user.clear(box);
-      await user.type(box, String(amount));
-      if (weight !== undefined) {
-        const weightBox = card.getByRole("spinbutton", { name: `Set ${n} weight` });
-        await user.clear(weightBox);
-        await user.type(weightBox, weight);
-      }
-      await user.click(card.getByRole("button", { name: `Complete set ${n}` }));
-    }
-  }
-
   function notification(name: string): HTMLElement {
     return screen.getByRole("link", { name }).closest("li")!;
   }
@@ -329,6 +330,98 @@ describe("The progress notification (S-005, §7.4 — information only)", () => 
     await user.click(screen.getByRole("button", { name: /finish workout/i }));
     expect(screen.queryByText("Progression recommendations")).not.toBeInTheDocument();
     expect(screen.queryByText(/kg → /)).not.toBeInTheDocument();
+  });
+});
+
+describe("Light day (S-017, §6.6)", () => {
+  function lightDaySwitch(): HTMLElement {
+    return screen.getByRole("switch", { name: /light day/i });
+  }
+
+  it("is off by default, and flips on tap, before the session has started", async () => {
+    const user = userEvent.setup();
+    render(<StrengthScreen currentWeights={{}} />);
+
+    expect(lightDaySwitch()).toHaveAttribute("aria-checked", "false");
+    await user.click(lightDaySwitch());
+    expect(lightDaySwitch()).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("never shows a progression notification on a light day, even for an exercise that would otherwise be ready", async () => {
+    // Back Squat is lightened to Goblet Squat (its reps-shaped alternative, §6.6).
+    const user = userEvent.setup();
+    render(<StrengthScreen currentWeights={{ "goblet-squat": 20 }} />);
+    await user.click(lightDaySwitch());
+    await startSession(user);
+    await logAll(user, "Goblet Squat", 10);
+    await user.click(screen.getByRole("button", { name: /finish workout/i }));
+
+    expect(screen.queryByText("Progress this session")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Goblet Squat" })).not.toBeInTheDocument();
+  });
+
+  it("never shows 'last time' nudges either, on the overview or mid-workout", async () => {
+    // Assisted Pull-Up has no light alternative (exercise-profiles.ts), so light day only drops
+    // a set — same exercise, same assistance weight — isolating the isLightDay check as the cause,
+    // not an incidental exercise swap changing what there is to compare against.
+    const user = userEvent.setup();
+    render(<StrengthScreen currentWeights={{ "assisted-pull-up": 25 }} />);
+    await startSession(user);
+    await logAll(user, "Assisted Pull-Up", 8);
+    await user.click(screen.getByRole("button", { name: /finish workout/i }));
+    await user.click(screen.getByRole("button", { name: /done/i }));
+    await user.click(screen.getByRole("button", { name: "Monday" }));
+
+    // Without light day, the overview shows "Ready to drop assistance: change weight" for it.
+    expect(screen.getByText(/ready to drop assistance/i)).toBeInTheDocument();
+
+    await user.click(lightDaySwitch());
+    expect(screen.queryByText(/ready to drop assistance/i)).not.toBeInTheDocument();
+
+    await startSession(user);
+    expect(screen.queryByText(/ready to drop assistance/i)).not.toBeInTheDocument();
+  });
+
+  it("persists as part of the workout", async () => {
+    const user = userEvent.setup();
+    render(<StrengthScreen currentWeights={{}} />);
+    await user.click(lightDaySwitch());
+    await startSession(user);
+
+    expect(persistWorkoutSnapshot).toHaveBeenCalledWith(expect.objectContaining({ session: expect.objectContaining({ isLightDay: true }) }));
+  });
+
+  it("doesn't persist a light day for a session that never turned it on", async () => {
+    const user = userEvent.setup();
+    render(<StrengthScreen currentWeights={{}} />);
+    await startSession(user);
+
+    expect(persistWorkoutSnapshot).toHaveBeenCalledWith(expect.objectContaining({ session: expect.objectContaining({ isLightDay: false }) }));
+  });
+
+  it("remembers your choice into the next session, instead of always starting off (D-027)", async () => {
+    const user = userEvent.setup();
+    render(<StrengthScreen currentWeights={{ "goblet-squat": 20 }} />);
+    await user.click(lightDaySwitch());
+    await startSession(user);
+    await logAll(user, "Goblet Squat", 10);
+    await user.click(screen.getByRole("button", { name: /finish workout/i }));
+    await user.click(screen.getByRole("button", { name: /done/i }));
+
+    expect(lightDaySwitch()).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("starts off for a fresh store once you've turned it off again", async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<StrengthScreen currentWeights={{}} />);
+    await user.click(lightDaySwitch());
+    await user.click(lightDaySwitch());
+    expect(lightDaySwitch()).toHaveAttribute("aria-checked", "false");
+    unmount();
+
+    useStrengthStore.setState(getInitialStrengthState());
+    render(<StrengthScreen currentWeights={{}} />);
+    expect(lightDaySwitch()).toHaveAttribute("aria-checked", "false");
   });
 });
 

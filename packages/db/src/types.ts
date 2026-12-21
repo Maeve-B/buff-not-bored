@@ -51,6 +51,8 @@ export interface LoggedWorkoutInput {
   programmeId?: string;
   weekNumber?: number;
   scheduledWorkoutId?: string;
+  /** §9.4/§6.6 — absent (Circuit) is the same as false: never a light day. */
+  isLightDay?: boolean;
   exercises: LoggedWorkoutExerciseInput[];
 }
 
