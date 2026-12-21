@@ -518,3 +518,72 @@ describe("Strength — your weights, edge cases (S-002 review)", () => {
     expect(chair.queryByRole("spinbutton", { name: /weight/ })).not.toBeInTheDocument();
   });
 });
+
+describe("Repeated failure: two hard sessions in a row (S-019, §6.6)", () => {
+  beforeEach(() => {
+    // The feedback history (S-019) persists here, independent of the strength store's own reset.
+    localStorage.clear();
+  });
+
+  async function finishAndGiveFeedback(user: ReturnType<typeof userEvent.setup>, feedback: string, day?: "Mon") {
+    await startSession(user, day);
+    await user.click(within(squatsCard()).getByRole("button", { name: "Complete set 1" }));
+    await user.click(screen.getByRole("button", { name: /finish workout/i }));
+    await user.click(within(screen.getByText("How did it feel?").closest("div")!).getByRole("button", { name: feedback }));
+  }
+
+  it("shows a feedback picker for every exercise you logged, not ones you didn't", async () => {
+    const user = userEvent.setup();
+    render(<StrengthScreen currentWeights={{}} />);
+    await startSession(user);
+    await user.click(within(squatsCard()).getByRole("button", { name: "Complete set 1" }));
+    await user.click(screen.getByRole("button", { name: /finish workout/i }));
+
+    const feedbackCard = screen.getByText("How did it feel?").closest("div")!;
+    expect(within(feedbackCard).getByText("Back Squat")).toBeInTheDocument();
+    expect(within(feedbackCard).queryByText("Pull-Up")).not.toBeInTheDocument();
+  });
+
+  it("just logs the feedback, with no prompt, the first time", async () => {
+    const user = userEvent.setup();
+    render(<StrengthScreen currentWeights={{}} />);
+    await finishAndGiveFeedback(user, "Failed");
+
+    expect(screen.getByText('Logged as “Failed”.')).toBeInTheDocument();
+    expect(screen.queryByText(/two sessions running/)).not.toBeInTheDocument();
+  });
+
+  it("offers hold/reduce/swap once the same exercise is Failed or Too hard two sessions running, and nothing changes until you pick one", async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<StrengthScreen currentWeights={{}} />);
+    await finishAndGiveFeedback(user, "Failed");
+    await user.click(screen.getByRole("button", { name: /done/i }));
+    unmount();
+
+    // Back on the same (Monday) session — the rotation moved on, but all `hasConsecutiveHardFeedback`
+    // needs is two sessions' worth of feedback recorded against the same exercise.
+    render(<StrengthScreen currentWeights={{}} />);
+    await finishAndGiveFeedback(user, "Too hard", "Mon");
+
+    expect(screen.getByText(/Too hard two sessions running on Back Squat/)).toBeInTheDocument();
+    expect(screen.queryByText('Logged as “Too hard”.')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Swap" }));
+    expect(screen.getByText(/worth picking a different exercise/)).toBeInTheDocument();
+    expect(screen.queryByText(/two sessions running/)).not.toBeInTheDocument();
+  });
+
+  it("doesn't trigger when only one of the last two sessions was hard", async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<StrengthScreen currentWeights={{}} />);
+    await finishAndGiveFeedback(user, "Failed");
+    await user.click(screen.getByRole("button", { name: /done/i }));
+    unmount();
+
+    render(<StrengthScreen currentWeights={{}} />);
+    await finishAndGiveFeedback(user, "Easy", "Mon");
+
+    expect(screen.getByText('Logged as “Easy”.')).toBeInTheDocument();
+    expect(screen.queryByText(/two sessions running/)).not.toBeInTheDocument();
+  });
+});

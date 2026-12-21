@@ -92,6 +92,8 @@ export {
   type ProgressionRecommendationType,
 } from "./engine/progression-engine.js";
 
+export { hasConsecutiveHardFeedback, REPEATED_FAILURE_CHOICES, type RepeatedFailureChoice } from "./engine/repeated-failure.js";
+
 export {
   buildDefaultStrengthSession,
   buildPresetStrengthSession,
