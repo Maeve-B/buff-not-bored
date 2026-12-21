@@ -155,7 +155,7 @@ _Spec §5.1, §5.2, §6.6, §12 Phase 1 items 9, 10 and 13; decision 9 (D-018). 
 - Notes: **schema change** (check-in answers saved with the day's workout, §9.4). Optional: one tap each, and skippable.
 - Done when: a returning user is checked in on Home, and the answers are saved with that day's workout.
 
-### S-017 · Light day — status: in-progress (built, review pack ready, PR not yet opened)
+### S-017 · Light day — status: in-review (PR #25)
 - Epic: R-01 (item 5) · Spec: §6.6, §9.4
 - Screens: Strength overview (a light-day switch), skeleton
 - Design-first: partly (set logging stays a skeleton)
