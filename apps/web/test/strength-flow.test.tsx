@@ -18,6 +18,7 @@ vi.mock("@/lib/actions/exercise-capability", () => ({
 }));
 
 beforeEach(() => {
+  localStorage.clear(); // light day's remembered choice (S-017, D-027) persists here — isolate each test from it
   useStrengthStore.setState(getInitialStrengthState());
   vi.mocked(saveStartingWeight).mockClear();
   vi.mocked(persistWorkoutSnapshot).mockClear();
@@ -396,6 +397,31 @@ describe("Light day (S-017, §6.6)", () => {
     await startSession(user);
 
     expect(persistWorkoutSnapshot).toHaveBeenCalledWith(expect.objectContaining({ session: expect.objectContaining({ isLightDay: false }) }));
+  });
+
+  it("remembers your choice into the next session, instead of always starting off (D-027)", async () => {
+    const user = userEvent.setup();
+    render(<StrengthScreen currentWeights={{ "goblet-squat": 20 }} />);
+    await user.click(lightDaySwitch());
+    await startSession(user);
+    await logAll(user, "Goblet Squat", 10);
+    await user.click(screen.getByRole("button", { name: /finish workout/i }));
+    await user.click(screen.getByRole("button", { name: /done/i }));
+
+    expect(lightDaySwitch()).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("starts off for a fresh store once you've turned it off again", async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<StrengthScreen currentWeights={{}} />);
+    await user.click(lightDaySwitch());
+    await user.click(lightDaySwitch());
+    expect(lightDaySwitch()).toHaveAttribute("aria-checked", "false");
+    unmount();
+
+    useStrengthStore.setState(getInitialStrengthState());
+    render(<StrengthScreen currentWeights={{}} />);
+    expect(lightDaySwitch()).toHaveAttribute("aria-checked", "false");
   });
 });
 

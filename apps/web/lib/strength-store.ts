@@ -14,6 +14,7 @@ import { countCompletedSets, hasLoggedSet, isSetLogged } from "@buff-not-bored/d
 import { create } from "zustand";
 import { persistWorkoutSnapshot } from "./actions/save-workout";
 import { clearFallbackSnapshotIfRevision, writeFallbackSnapshot } from "./local-fallback";
+import { readRememberedLightDay, writeRememberedLightDay } from "./light-day-preference";
 import { mergeServerWeights, persistStartingWeight, type WeightSaveError } from "./starting-weight";
 import {
   buildStrengthSession,
@@ -67,6 +68,8 @@ interface StrengthAppActions {
   chooseSession: (sessionId: string) => void;
   /** Switches today's session to/from a light day (§6.6) — only while it hasn't started. */
   toggleLightDay: () => void;
+  /** Applies your remembered light-day choice (D-027) — client-only, called once after mount so the server's first render (always off) isn't contradicted mid-render. */
+  applyRememberedLightDay: () => void;
   startWorkout: () => void;
   logSet: (exerciseId: string, setNumber: number, input: StrengthSetLogInput) => void;
   completeWorkout: () => void;
@@ -75,6 +78,14 @@ interface StrengthAppActions {
 
 type StrengthAppState = StrengthAppData & StrengthAppActions;
 
+/**
+ * `isLightDay` defaults to false, never to `readRememberedLightDay()` —
+ * this runs during SSR too (no `window`), and reading real localStorage
+ * only on the client would make the server's first render disagree with
+ * the client's, which React treats as a hydration error. The remembered
+ * choice is applied client-only, after mount, by `applyRememberedLightDay`
+ * (see StrengthScreen.tsx) and explicitly by `startNewWorkout` below.
+ */
 function freshData(
   currentWeights: CurrentWeights = {},
   sessionId = nextStrengthSessionId(undefined),
@@ -221,6 +232,15 @@ export const useStrengthStore = create<StrengthAppState>((set, get) => {
       set((state) => {
         if (state.status !== "idle") return {};
         const isLightDay = !state.isLightDay;
+        writeRememberedLightDay(isLightDay);
+        return { isLightDay, session: buildStrengthSession(state.sessionId, state.currentWeights, isLightDay) };
+      }),
+
+    applyRememberedLightDay: () =>
+      set((state) => {
+        if (state.status !== "idle") return {};
+        const isLightDay = readRememberedLightDay();
+        if (isLightDay === state.isLightDay) return {};
         return { isLightDay, session: buildStrengthSession(state.sessionId, state.currentWeights, isLightDay) };
       }),
 
@@ -273,7 +293,9 @@ export const useStrengthStore = create<StrengthAppState>((set, get) => {
           state.status === "completed" && !state.session.isLightDay ? lastTimeFrom(state.workoutId, todayIso(), state.session) : {};
         const lastTimeThisTab = { ...state.lastTimeThisTab, ...finished };
         return {
-          ...freshData(state.currentWeights, sessionId),
+          // Explicit, not freshData's default: this runs from a click, not SSR, so reading the
+          // remembered choice (D-027) here carries it into the next workout with no hydration risk.
+          ...freshData(state.currentWeights, sessionId, readRememberedLightDay()),
           sessionChosen: advanced,
           history: state.history,
           lastTimeThisTab,

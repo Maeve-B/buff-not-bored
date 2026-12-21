@@ -162,7 +162,7 @@ _Spec §5.1, §5.2, §6.6, §12 Phase 1 items 9, 10 and 13; decision 9 (D-018). 
 - Depends on: nothing
 - Notes: **schema change** (a light-day flag on the workout). Each exercise becomes its light alternative, or keeps the same exercise with one fewer set (D-016). Light days never trigger "ready to go up".
 - Notes (S-009): look light alternatives up in the whole library (EXERCISES); they can point beyond the classic 33.
-- Notes (2026-12-21): built on `feature/light-day` (off `origin/main`, not stacked), visual review pack already in `reviews/light-day/`. Waiting on Maeve to say go-ahead to open the PR.
+- Notes (2026-12-21): built on `feature/light-day` (off `origin/main`, not stacked), visual review pack in `reviews/light-day/`. Per Maeve's feedback, the switch now remembers your last choice between sessions (D-027) instead of always starting off — stored per-device in localStorage, no schema change. Waiting on Maeve to say go-ahead to open the PR.
 - Done when: any Strength session can be switched to a light day before starting, and a light day never shows "ready to go up".
 
 ### S-018 · Adapting from your check-in — status: todo
