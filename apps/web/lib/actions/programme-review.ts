@@ -8,10 +8,33 @@
  */
 
 import { acceptProgramme, getNeedsProfile } from "@buff-not-bored/db";
-import { checkProgramme, EXERCISES, generateProgramme, type PresetProgramme } from "@buff-not-bored/domain";
+import { checkProgramme, EXERCISES, generateProgramme, getSwapCandidates, swapProgrammeSlot, type PresetProgramme } from "@buff-not-bored/domain";
 import { revalidatePath } from "next/cache";
 
 type ReviewResult = { ok: true; programme: PresetProgramme } | { ok: false; error: string };
+
+/**
+ * One slot you've swapped on the review screen (S-014), before accepting.
+ * The screen only sends which exercise you picked — `swapProgrammeSlot`
+ * below decides whether that pick is actually valid, never the client
+ * (CLAUDE.md rule 2).
+ */
+export interface SlotSwap {
+  sessionId: string;
+  exerciseId: string;
+  newExerciseId: string;
+}
+
+/** Applies swaps in order against a freshly generated programme. Each one is re-checked by `swapProgrammeSlot` as it's applied — never trusted as given (CLAUDE.md rule 2). */
+function applySwaps(programme: PresetProgramme, swaps: SlotSwap[], constraints: Parameters<typeof swapProgrammeSlot>[5]): { ok: true; programme: PresetProgramme } | { ok: false; error: string } {
+  let current = programme;
+  for (const swap of swaps) {
+    const swapped = swapProgrammeSlot(current, swap.sessionId, swap.exerciseId, swap.newExerciseId, EXERCISES, constraints);
+    if (!swapped.ok) return { ok: false, error: swapped.error ?? "One of your swaps is no longer valid. Try reviewing again." };
+    current = swapped.programme;
+  }
+  return { ok: true, programme: current };
+}
 
 /** Generates a programme from your saved needs profile. Deterministic: the same profile always gives the same programme (S-011), so "regenerate" re-runs this and gets the same result unless your profile changed. */
 export async function generateProgrammeForReview(): Promise<ReviewResult> {
@@ -20,17 +43,45 @@ export async function generateProgrammeForReview(): Promise<ReviewResult> {
   return { ok: true, programme: generateProgramme(profile, EXERCISES) };
 }
 
+type SwapCandidate = { id: string; name: string };
+type SwapCandidatesResult = { ok: true; candidates: SwapCandidate[] } | { ok: false; error: string };
+
 /**
- * Accepts a programme as yours — replaces whatever programme was active before (D-019).
- * Re-derives the programme from your saved profile server-side rather than trusting
- * whatever the caller sends, and re-checks it against the §6.4 rule checker, so the
- * engine — not the client — decides what you end up training (CLAUDE.md rule 2).
+ * Valid alternatives for one slot in a freshly generated programme, for the
+ * "Swap" picker on the review screen (S-014). `otherSwaps` are any swaps
+ * you've already made on *other* slots in this same review session — they
+ * get applied first, so an exercise you've already picked elsewhere in the
+ * session is correctly excluded here too, not just at Accept time.
  */
-export async function acceptGeneratedProgramme(): Promise<ReviewResult> {
+export async function getSwapCandidatesForReview(sessionId: string, exerciseId: string, otherSwaps: SlotSwap[] = []): Promise<SwapCandidatesResult> {
   const profile = await getNeedsProfile();
   if (!profile) return { ok: false, error: "Your training needs aren't saved yet." };
 
-  const programme = generateProgramme(profile, EXERCISES);
+  const base = generateProgramme(profile, EXERCISES);
+  const applied = applySwaps(base, otherSwaps, profile);
+  if (!applied.ok) return { ok: false, error: applied.error };
+
+  const candidates = getSwapCandidates(applied.programme, sessionId, exerciseId, EXERCISES, profile);
+  return { ok: true, candidates: candidates.map((exercise) => ({ id: exercise.id, name: exercise.name })) };
+}
+
+/**
+ * Accepts a programme as yours — replaces whatever programme was active before (D-019).
+ * Re-derives the programme from your saved profile server-side rather than trusting
+ * whatever the caller sends, then applies any slot swaps you made on the review screen
+ * (S-014) — each one re-checked against `getSwapCandidates` here, not trusted as given —
+ * and re-checks the result against the §6.4 rule checker, so the engine, not the client,
+ * decides what you end up training (CLAUDE.md rule 2).
+ */
+export async function acceptGeneratedProgramme(swaps: SlotSwap[] = []): Promise<ReviewResult> {
+  const profile = await getNeedsProfile();
+  if (!profile) return { ok: false, error: "Your training needs aren't saved yet." };
+
+  const base = generateProgramme(profile, EXERCISES);
+  const applied = applySwaps(base, swaps, profile);
+  if (!applied.ok) return { ok: false, error: applied.error };
+  const programme = applied.programme;
+
   const result = checkProgramme(programme, EXERCISES, profile);
   if (!result.passed) return { ok: false, error: "This programme didn't pass the rule checker. Try again, or review your training needs." };
 
