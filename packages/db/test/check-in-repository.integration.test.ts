@@ -5,9 +5,9 @@
 
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { prisma } from "../src/client.js";
-import { getCheckIn, saveCheckIn } from "../src/repositories/check-in-repository.js";
+import { getCheckIn, getRecentCheckIns, saveCheckIn } from "../src/repositories/check-in-repository.js";
 
-const DAYS = ["1999-01-04", "1999-01-05"];
+const DAYS = ["1999-01-04", "1999-01-05", "1999-01-06", "1999-01-07"];
 
 async function removeTestDays() {
   await prisma.checkIn.deleteMany({ where: { date: { in: DAYS.map((d) => new Date(`${d}T00:00:00.000Z`)) } } });
@@ -42,5 +42,20 @@ describe("check-in repository (S-016)", () => {
 
   it("refuses a check-in it doesn't recognise", async () => {
     await expect(saveCheckIn({ dateIso: DAYS[0]!, skipped: false, painRegions: [] })).rejects.toThrow(/Say how you slept/);
+  });
+
+  it("getRecentCheckIns: the last few before a day, most recent first, skipped days left out (S-018)", async () => {
+    await saveCheckIn({ dateIso: DAYS[0]!, skipped: false, sleep: "ok", energy: "ok", soreness: "none", painRegions: ["knee"] });
+    await saveCheckIn({ dateIso: DAYS[1]!, skipped: true, painRegions: [] });
+    await saveCheckIn({ dateIso: DAYS[2]!, skipped: false, sleep: "good", energy: "high", soreness: "none", painRegions: [] });
+
+    const recent = await getRecentCheckIns(DAYS[3]!, 5);
+    expect(recent.map((c) => c.dateIso)).toEqual([DAYS[2], DAYS[0]]);
+  });
+
+  it("getRecentCheckIns: nothing on or after the given day", async () => {
+    await saveCheckIn({ dateIso: DAYS[2]!, skipped: false, sleep: "good", energy: "high", soreness: "none", painRegions: [] });
+    const recent = await getRecentCheckIns(DAYS[2]!, 5);
+    expect(recent).toEqual([]);
   });
 });

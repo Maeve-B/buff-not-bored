@@ -695,3 +695,62 @@ describe("Repeated failure: two hard sessions in a row (S-019, §6.6)", () => {
     expect(screen.queryByText(/two sessions running/)).not.toBeInTheDocument();
   });
 });
+
+describe("Adapting from your check-in (S-018, spec §6.6)", () => {
+  it("offers a light day when the check-in was poor, and the offer goes away once it's turned on", async () => {
+    const user = userEvent.setup();
+    render(
+      <StrengthScreen currentWeights={{}} checkInAdaptation={{ offerLightDay: true, painRegions: [], suggestProfessional: false }} />,
+    );
+
+    expect(screen.getByText(/Today's check-in sounded tough/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("switch", { name: /light day/i }));
+    expect(screen.queryByText(/Today's check-in sounded tough/)).not.toBeInTheDocument();
+  });
+
+  it("doesn't offer a light day when the check-in didn't call for one", () => {
+    render(<StrengthScreen currentWeights={{}} checkInAdaptation={{ offerLightDay: false, painRegions: [], suggestProfessional: false }} />);
+    expect(screen.queryByText(/Today's check-in sounded tough/)).not.toBeInTheDocument();
+  });
+
+  it("swaps out exercises that stress a reported pain region before you start, and explains why", () => {
+    render(
+      <StrengthScreen currentWeights={{}} checkInAdaptation={{ offerLightDay: false, painRegions: ["lower_back"], suggestProfessional: false }} />,
+    );
+
+    // Back Squat stresses the lower back, so it's swapped — not shown at all.
+    expect(screen.queryByText("Back Squat")).not.toBeInTheDocument();
+    const swapped = screen.getByText("Squat Pulse");
+    expect(swapped.closest("li")!.textContent).toMatch(/avoids your reported pain/i);
+  });
+
+  it("leaves the session alone when nothing in it stresses the reported region", () => {
+    render(
+      <StrengthScreen currentWeights={{}} checkInAdaptation={{ offerLightDay: false, painRegions: ["wrist"], suggestProfessional: false }} />,
+    );
+    expect(screen.getByText("Back Squat")).toBeInTheDocument();
+  });
+
+  it("never lets light day reintroduce a reported pain region unexplained", async () => {
+    // Friday's Incline DB Press is lightened to Push-Ups (shoulder+wrist) — which itself
+    // then needs swapping for reported wrist pain, to Flat Bench Press (shoulder only).
+    const user = userEvent.setup();
+    render(
+      <StrengthScreen currentWeights={{}} checkInAdaptation={{ offerLightDay: false, painRegions: ["wrist"], suggestProfessional: false }} />,
+    );
+    await user.click(screen.getByRole("button", { name: "Friday" }));
+    await user.click(screen.getByRole("switch", { name: /light day/i }));
+
+    expect(screen.queryByText("Push-Ups")).not.toBeInTheDocument();
+    const swapped = screen.getByText("Flat Bench Press");
+    expect(swapped.closest("li")!.textContent).toMatch(/avoids your reported pain/i);
+  });
+
+  it("suggests seeing a professional when pain's been reported repeatedly, without diagnosing", () => {
+    render(
+      <StrengthScreen currentWeights={{}} checkInAdaptation={{ offerLightDay: false, painRegions: ["knee"], suggestProfessional: true }} />,
+    );
+    expect(screen.getByText(/might be worth getting it looked at by a professional/)).toBeInTheDocument();
+  });
+});

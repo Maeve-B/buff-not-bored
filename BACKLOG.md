@@ -168,13 +168,13 @@ _Spec §5.1, §5.2, §6.6, §12 Phase 1 items 9, 10 and 13; decision 9 (D-018). 
 - Notes (2026-12-21): built on `feature/light-day` (off `origin/main`, not stacked), visual review pack in `reviews/light-day/`. Per Maeve's feedback, the switch now remembers your last choice between sessions (D-027) instead of always starting off — stored per-device in localStorage, no schema change. Waiting on Maeve to say go-ahead to open the PR.
 - Done when: any Strength session can be switched to a light day before starting, and a light day never shows "ready to go up".
 
-### S-018 · Adapting from your check-in — status: in-progress (building, barebones per Maeve's go-ahead 2026-12-21)
+### S-018 · Adapting from your check-in — status: in-review (PR pending — review pack sent, barebones per Maeve's go-ahead 2026-12-21)
 - Epic: R-01 (item 13) · Spec: §6.6, §4.1, §3.3
-- Screens: Home check-in and Strength overview (skeleton)
-- Design-first: yes (Home)
+- Screens: Strength overview (skeleton) — the Home check-in itself is unchanged (S-016)
+- Design-first: no (Strength overview isn't on the design-first list; built as a working skeleton, proposed not designed)
 - Depends on: S-016 ✅, S-017 ✅
-- Notes: poor answers mean the app *offers* a light day. Pain in a region means exercises that stress it are swapped before you start, with the reason given. Pain reported repeatedly means the app suggests seeing a professional; it never diagnoses. Today's session only: your programme never changes without you (D-019).
-- Done when: a poor check-in offers a light day, and reporting knee pain swaps knee-stressing exercises in today's session, explained.
+- Notes: poor answers mean the app *offers* a light day. Pain in a region means exercises that stress it are swapped before you start, with the reason given — light day is applied first, then the pain swap, so lightening a day can never reintroduce a reported pain region unexplained. Pain reported repeatedly means the app suggests seeing a professional; it never diagnoses. Today's session only: your programme never changes without you (D-019).
+- Done when: a poor check-in offers a light day, and reporting knee pain swaps knee-stressing exercises in today's session, explained. ✅ — review pack: reviews/adapt-from-checkin/REVIEW.md
 
 ### S-019 · Two hard sessions in a row — status: done (PR #28)
 - Epic: R-01 (item 13) · Spec: §6.6, §7.3
