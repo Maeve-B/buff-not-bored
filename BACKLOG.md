@@ -104,11 +104,11 @@ _Spec §12 Phase 1 item 12, §14 decision 8. Breakdown approved 2026-10-26; answ
 - Notes: one shape for preset and generated programmes (sessions → slots, source, goal, explanations). An automatic checker for every §6.4 hard rule; a weekly pattern that's impossible for your equipment or limitations counts as an explained gap (D-016).
 - Done when: Preset Programme 1 is expressed in the shared shape and passes the checker.
 
-### S-011 · The generator — status: done (PR #23)
+### S-011 · The generator — status: in-review (PR #23 merged, but into a branch that itself merged into main *before* #23 landed on it — so the generator isn't in main yet; it rides along with #24, which already contains it)
 - Epic: R-01 (item 12) · Spec: §6.1–§6.6, §4.1, §9.3
 - Screens: none
 - Design-first: no
-- Depends on: S-008 ✅, S-009 ✅, S-010 (PR #22, not yet merged — this PR stacks on it)
+- Depends on: S-008 ✅, S-009 ✅, S-010 ✅ (PR #22, merged)
 - Notes: profile → programme. Full body, 2–4 days; strength, hypertrophy or general fitness plus emphasis; existing library only; limitations, avoids and equipment respected; plain-language explanations for every choice; choices per D-016. Required tests: the same profile gives the same programme; the rule checker passes across a spread of profiles (2 or 4 days, dumbbells only, knee limitation, beginner, advanced); Maeve's profile is compared side by side with Preset 1.
 - Notes (S-009 review): count only compound exercises when checking pattern coverage (dead hang and scapular pull-up are filed under vertical pull but don't cover it).
 - Notes (review): "general fitness" has no §6.3 row of its own — treated as hypertrophy's rep range and double progression, the closest existing row (D-024). No splits yet even at 4 days/week: needs-profile.ts's Phase 1 scope is full body only, and collects no split preference to generate one from.
@@ -118,7 +118,7 @@ _Spec §12 Phase 1 item 12, §14 decision 8. Breakdown approved 2026-10-26; answ
 - Epic: R-01 (item 12) · Spec: §9.3, §5.4
 - Screens: Strength overview (shows your programme's name)
 - Design-first: no
-- Depends on: S-010 (PR #22, not yet merged — this PR stacks on it, same as #23)
+- Depends on: S-010 ✅ (PR #22, merged), S-011 (PR #23, merged into an orphaned branch — carried into main by this PR instead, see S-011's note)
 - Notes: **schema change** (your programme, stored — approved by Maeve 2026-12-19). You always have exactly one programme, Preset 1 by default; accepting a generated one replaces it (D-019). Replaced versions are kept for history and progress but can't be switched back to from a list. Edits are limited to regenerate and swap-a-slot (not built yet — no screen calls `acceptProgramme` until S-013). Strength runs your programme with the same next-due rotation (D-011).
 - Notes (review): the session picker's grid now sizes to the active programme's session count (2–4) instead of a fixed 3. Its button labels used to collide for non-weekday session names (e.g. "Day 1"/"Day 2" both showed "Day"); per Maeve's feedback (2026-12-21), it now shows the full label at a smaller size instead of truncating to 3 letters.
 - Done when: accepting a new programme changes what Strength offers; what you've already logged is untouched; Preset 1 still works exactly as before.
