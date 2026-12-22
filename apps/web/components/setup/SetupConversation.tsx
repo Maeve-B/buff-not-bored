@@ -194,6 +194,12 @@ export function SetupConversation({
   const [justFinishedProfile, setJustFinishedProfile] = useState(false);
   const [freeText, setFreeText] = useState("");
 
+  // What you opened this edit with — so Settings' "Save" can stay off until you've
+  // actually changed something (2026-12-22, coordinator: "'Save' when nothing has
+  // changed" doesn't fit next to a screen that only opens on what's already saved).
+  const openedWithAnswers = useRef(initialDraft?.answers ?? {});
+  const hasChanges = JSON.stringify(answers) !== JSON.stringify(openedWithAnswers.current);
+
   const step = conversationStep(stepId);
   const progress = questionProgress(stepId, answers, universe);
 
@@ -361,7 +367,7 @@ export function SetupConversation({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between text-xs text-slate-500">
-        <span>{progress ? `Question ${progress.number} of ${progress.of}` : step.kind === "summary" ? "Nearly done" : ""}</span>
+        <span>{progress ? `Question ${progress.number} of ${progress.of}` : step.kind === "summary" && !startAtReview ? "Nearly done" : ""}</span>
         {persistDraft && (
           <button type="button" onClick={notNow} className="font-semibold underline underline-offset-2">
             Not now
@@ -437,7 +443,7 @@ export function SetupConversation({
           );
         })}
 
-        {stepId === "summary" && (
+        {stepId === "summary" && (!startAtReview || hasChanges) && (
           <Button size="lg" className="mt-4 w-full" disabled={finishing} onClick={save}>
             {finishing ? "Saving…" : "Save"}
           </Button>

@@ -82,4 +82,23 @@ describe("Your fitness profile in Settings (2026-12-22, replaces 'Your training 
     expect(await screen.findByText("Saved to your fitness profile.")).toBeInTheDocument();
     expect(screen.getByText("Your current programme stays as it is — this doesn't rebuild it.")).toBeInTheDocument();
   });
+
+  it("doesn't show 'Nearly done' or a 'Save' button until you've actually changed something (2026-12-22, coordinator)", async () => {
+    vi.mocked(loadNeedsProfile).mockResolvedValue(savedProfile);
+    const user = userEvent.setup();
+    render(await NeedsPage());
+
+    expect(screen.queryByText("Nearly done")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
+
+    // Changing an answer back to what it already was still counts as nothing changed.
+    await user.click(screen.getAllByRole("button", { name: "Change" })[0]!);
+    await user.click(screen.getByRole("button", { name: "2 to 12 months" }));
+    expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
+
+    // Changing it to something new shows Save.
+    await user.click(screen.getAllByRole("button", { name: "Change" })[0]!);
+    await user.click(screen.getByRole("button", { name: "A year or more" }));
+    expect(screen.getByRole("button", { name: "Save" })).toBeInTheDocument();
+  });
 });
