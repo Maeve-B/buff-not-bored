@@ -185,9 +185,27 @@ export function formatDurationMinutes(ms: number): string {
   return `${minutes} min`;
 }
 
+/**
+ * A date-only string ("YYYY-MM-DD", e.g. a database row's `dateIso`) parses
+ * as UTC midnight in `new Date()` — displaying it in any timezone behind
+ * UTC then shows the day before. Parsed as a local calendar date instead,
+ * so "2026-08-20" is always Aug 20 wherever you are. A full timestamp
+ * (has a "T") is left to `new Date()` as before.
+ */
+function parseDateIso(iso: string): Date {
+  const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if (!dateOnly) return new Date(iso);
+  const [, year, month, day] = dateOnly;
+  return new Date(Number(year), Number(month) - 1, Number(day));
+}
+
 export function formatDate(iso: string): string {
-  const date = new Date(iso);
-  return date.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+  return parseDateIso(iso).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+}
+
+/** Sorts `dateIso` values most-recent-first, consistently whether they're date-only or full timestamps (see `parseDateIso`). */
+export function compareDateIsoDescending(a: string, b: string): number {
+  return parseDateIso(b).getTime() - parseDateIso(a).getTime();
 }
 
 

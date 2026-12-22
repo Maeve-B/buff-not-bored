@@ -3,8 +3,8 @@
  * return the domain-shaped `LoggedWorkoutRecord`/`LoggedWorkoutSummary`
  * (src/types.ts), never raw Prisma rows.
  *
- * Not wired into apps/web yet (req. 8) — this is the boundary a future
- * Server Action calls into, per ARCHITECTURE.md §6.
+ * `listWorkoutSummaries` is wired into apps/web's History screen (S-007)
+ * via lib/actions/history.ts, per ARCHITECTURE.md §6.
  */
 
 import type { LastTimeOnExercise } from "@buff-not-bored/domain";
