@@ -6,6 +6,7 @@
 - **Your fitness profile** is a new screen in Settings (replacing "Your training needs") — same question-by-question style, but only your profile answers. Editing it never touches your current programme.
 - **"Build a new programme"**, once you already have a profile, now opens straight on the goal question — no form screen first. It reuses your saved profile and only asks what it genuinely doesn't know yet (normally nothing, since you've already answered it once).
 - A short message marks the moment your profile ends and your programme questions begin, shown once per run.
+- Every question you've already answered stays visible above the one you're on, each with its own "Change" — not only at the very end. You can jump straight back to any earlier answer at any point, not just once you reach the final summary.
 - Nothing is lost if you edit your profile in Settings while a "build a new programme" run is sitting paused elsewhere — whichever is more current always wins for anything that run isn't actively asking about.
 - No database change. A profile is still saved the same way, as one row.
 
@@ -18,17 +19,17 @@
 2. ![First fitness-profile question: how long have you been training](02-chat-training-duration.png)
    Tapping "Build my programme" leads straight into the fitness-profile questions.
 3. ![Experience result](03-chat-experience-result.png)
-4. ![Equipment](04-chat-equipment.png)
+4. ![Equipment, with the goal/duration/kind/technique answers already given still visible above, each with its own Change](04-chat-equipment-prior-answers-visible.png)
 5. ![Heaviest dumbbell](05-chat-heaviest-dumbbell.png)
 6. ![Limitations](06-chat-limitations.png)
 7. ![Exercises to avoid](07-chat-avoid-exercises.png)
 8. ![Favourite exercises](08-chat-favourites.png)
-9. ![Likes and dislikes — the last fitness-profile question](09-chat-likes-dislikes.png)
+9. ![Likes and dislikes — the last fitness-profile question, full page: every profile answer so far, stacked above it](09-chat-likes-dislikes-full-transcript.png)
 10. ![The one-time "that's your profile, now your programme" message, then extra focus](10-chat-profile-done-banner-plus-emphasis.png)
 11. ![Days a week](11-chat-days-per-week.png)
 12. ![Preferred days](12-chat-preferred-days.png)
 13. ![Session length](13-chat-session-minutes.png)
-14. ![Summary — everything, both profile and programme](14-chat-summary.png)
+14. ![The end — full page: the whole conversation, profile and programme both, each answer still changeable, then Save](14-chat-summary-full-transcript.png)
 15. ![Saved](15-chat-saved.png)
 
 ### Settings → Your fitness profile
@@ -36,7 +37,7 @@
 16. ![Settings, with "Your fitness profile" replacing "Your training needs"](16-settings-list.png)
 17. ![Starts over from the first fitness-profile question, same style as onboarding](17-settings-profile-chat-training-duration.png)
 18. ![Experience result](18-settings-profile-chat-experience-result.png)
-19. ![Equipment, already ticked from what you answered before](19-settings-profile-chat-equipment-prefilled.png)
+19. ![Equipment, already ticked from what you answered before, with the earlier answers in this edit visible above](19-settings-profile-chat-equipment-prefilled.png)
 20. ![Heaviest dumbbell](20-settings-profile-chat-heaviest-dumbbell.png)
 21. ![Limitations](21-settings-profile-chat-limitations.png)
 22. ![Summary — profile questions only, no goal, days or session length](22-settings-profile-chat-summary.png)
