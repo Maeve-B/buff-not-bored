@@ -179,6 +179,8 @@ model Workout {
   scheduledWorkoutId String?
   /// §9.4/§6.6 — a session built as a light day. Always false for Circuit; never changes a prescribed load itself (§3.3).
   isLightDay         Boolean  @default(false)
+  /// How long the session took, start to finish (client-computed completedAt - startedAt, ms) — set once, at completion, from the same clock the in-tab completion screen already uses. Null for a workout saved before this column existed, and for one never completed: never invented, only ever what was actually timed.
+  durationMs         Int?
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
 

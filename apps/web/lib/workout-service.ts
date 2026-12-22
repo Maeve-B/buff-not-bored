@@ -338,6 +338,7 @@ export function getLatestLoggedPerformances(history: CompletedWorkout[]): { plan
 
 /** Projects a CompletedWorkout down to the shared shape the History screen merges across workout types. */
 export function toHistoryEntry(workout: CompletedWorkout): HistoryEntry {
+  const completedWeights = workout.setLogs.filter((log) => log.completed && log.actualWeight !== undefined).map((log) => log.actualWeight!);
   return {
     id: workout.id,
     dateIso: workout.dateIso,
@@ -345,6 +346,7 @@ export function toHistoryEntry(workout: CompletedWorkout): HistoryEntry {
     workoutType: workout.workoutType,
     durationMs: workout.durationMs,
     completedLabel: `${workout.exercisesCompleted}/${workout.totalExercises} exercises`,
+    topWeightKg: completedWeights.length > 0 ? Math.max(...completedWeights) : undefined,
   };
 }
 

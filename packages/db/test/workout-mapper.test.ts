@@ -49,9 +49,16 @@ describe("toWorkoutUpsertInput", () => {
   });
 
   it("converts absent optional fields to null, not undefined, for Prisma's optional scalars", () => {
-    const { create } = toWorkoutUpsertInput("workout-1", { ...input, programmeId: undefined, weekNumber: undefined });
+    const { create } = toWorkoutUpsertInput("workout-1", { ...input, programmeId: undefined, weekNumber: undefined, durationMs: undefined });
     expect(create.programmeId).toBeNull();
     expect(create.weekNumber).toBeNull();
+    expect(create.durationMs).toBeNull();
+  });
+
+  it("carries durationMs through when given", () => {
+    const { create, update } = toWorkoutUpsertInput("workout-1", { ...input, durationMs: 900_000 });
+    expect(create.durationMs).toBe(900_000);
+    expect(update.durationMs).toBe(900_000);
   });
 
   it("defaults adjustments to an empty array rather than leaving the JSON column unset", () => {
@@ -92,6 +99,7 @@ describe("toDomainLoggedWorkout", () => {
     createdAt: new Date("2026-09-28T18:00:00.000Z"),
     updatedAt: new Date("2026-09-28T18:00:00.000Z"),
     isLightDay: true,
+    durationMs: 1_800_000,
     exercises: [
       {
         id: "we-1",
@@ -149,5 +157,10 @@ describe("toDomainLoggedWorkout", () => {
   it("maps isLightDay straight off the row (§6.6)", () => {
     const record = toDomainLoggedWorkout(fakeRow);
     expect(record.isLightDay).toBe(true);
+  });
+
+  it("maps durationMs straight off the row, and to undefined when null (a workout saved before the column existed)", () => {
+    expect(toDomainLoggedWorkout(fakeRow).durationMs).toBe(1_800_000);
+    expect(toDomainLoggedWorkout({ ...fakeRow, durationMs: null }).durationMs).toBeUndefined();
   });
 });

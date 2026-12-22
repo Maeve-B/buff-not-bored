@@ -88,19 +88,40 @@ export async function getWorkoutById(id: string): Promise<LoggedWorkoutRecord | 
   return row ? toDomainLoggedWorkout(row) : undefined;
 }
 
-/** Lightweight list projection — no per-set detail, for future list views (not the History screen itself — req. 11). */
+/**
+ * List projection for the History screen (S-007): every set's completion
+ * and actual weight is read back, but reduced here to the same counts/top
+ * weight `apps/web`'s own in-tab history already shows for a just-finished
+ * session — never the full per-set detail `getWorkoutById` returns.
+ */
 export async function listWorkoutSummaries(): Promise<LoggedWorkoutSummary[]> {
   const rows = await prisma.workout.findMany({
     orderBy: { dateIso: "desc" },
-    select: { id: true, workoutType: true, name: true, status: true, dateIso: true },
+    select: {
+      id: true,
+      workoutType: true,
+      name: true,
+      status: true,
+      dateIso: true,
+      durationMs: true,
+      exercises: { select: { sets: { select: { completed: true, actualWeight: true } } } },
+    },
   });
-  return rows.map((row) => ({
-    id: row.id,
-    workoutType: row.workoutType as LoggedWorkoutSummary["workoutType"],
-    name: row.name,
-    status: row.status as LoggedWorkoutSummary["status"],
-    dateIso: row.dateIso.toISOString().slice(0, 10),
-  }));
+  return rows.map((row) => {
+    const sets = row.exercises.flatMap((exercise) => exercise.sets);
+    const completedWeights = sets.filter((set) => set.completed && set.actualWeight !== null).map((set) => set.actualWeight!);
+    return {
+      id: row.id,
+      workoutType: row.workoutType as LoggedWorkoutSummary["workoutType"],
+      name: row.name,
+      status: row.status as LoggedWorkoutSummary["status"],
+      dateIso: row.dateIso.toISOString().slice(0, 10),
+      durationMs: row.durationMs ?? undefined,
+      totalSets: sets.length,
+      setsCompleted: sets.filter((set) => set.completed).length,
+      topWeightKg: completedWeights.length > 0 ? Math.max(...completedWeights) : undefined,
+    };
+  });
 }
 
 /**

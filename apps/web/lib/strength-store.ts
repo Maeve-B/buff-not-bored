@@ -178,6 +178,7 @@ function buildSnapshot(state: StrengthAppData, status: PersistableStatus): Stren
     session: state.session,
     programmeId: state.programme.id,
     scheduledWorkoutId: state.sessionId,
+    durationMs: status === "completed" && state.startedAt !== undefined && state.completedAt !== undefined ? state.completedAt - state.startedAt : undefined,
   };
 }
 

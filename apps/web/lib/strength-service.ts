@@ -148,6 +148,10 @@ export function logStrengthSet(
 }
 
 export function toHistoryEntry(workout: CompletedStrengthWorkout): HistoryEntry {
+  const completedWeights = workout.session.exercises
+    .flatMap((exercise) => exercise.sets)
+    .filter((set) => set.completed && set.actualWeight !== undefined)
+    .map((set) => set.actualWeight!);
   return {
     id: workout.id,
     dateIso: workout.dateIso,
@@ -155,5 +159,6 @@ export function toHistoryEntry(workout: CompletedStrengthWorkout): HistoryEntry 
     workoutType: workout.workoutType,
     durationMs: workout.durationMs,
     completedLabel: `${workout.setsCompleted}/${workout.totalSets} sets`,
+    topWeightKg: completedWeights.length > 0 ? Math.max(...completedWeights) : undefined,
   };
 }

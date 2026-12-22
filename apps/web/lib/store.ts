@@ -130,6 +130,7 @@ function buildSnapshot(state: AppData, status: PersistableStatus): CircuitWorkou
     status,
     session: state.session,
     setLogs: Object.values(state.setLogs),
+    durationMs: status === "completed" && state.startedAt !== undefined && state.completedAt !== undefined ? state.completedAt - state.startedAt : undefined,
   };
 }
 

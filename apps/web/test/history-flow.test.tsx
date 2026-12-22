@@ -58,13 +58,16 @@ describe("Flow 9: View history (S-007)", () => {
 
     render(
       <HistoryList
-        persisted={[{ id: "workout-2", dateIso: "2026-08-26", name: "Full Body", workoutType: "circuit", status: "completed" }]}
+        persisted={[
+          { id: "workout-2", dateIso: "2026-08-26", name: "Full Body", workoutType: "circuit", status: "completed", totalSets: 25, setsCompleted: 20 },
+        ]}
       />,
     );
     expect(screen.getAllByText("Full Body")).toHaveLength(2);
-    // The database entry (more recent) comes first, and has no duration/completed-label — only this tab's own entry does.
     const cards = screen.getAllByTestId("history-entry");
-    expect(cards[0]!.textContent).not.toMatch(/exercises$/);
+    // The database entry (more recent) comes first; it has a done-count read back from the database, but no duration (not stored for it).
+    expect(cards[0]!.textContent).toMatch(/20\/25 exercises/);
+    expect(cards[0]!.textContent).not.toMatch(/min/);
     expect(cards[1]!.textContent).toMatch(/22\/25 exercises/);
   });
 
@@ -88,20 +91,50 @@ describe("Flow 9: View history (S-007)", () => {
 
     render(
       <HistoryList
-        persisted={[{ id: "workout-1", dateIso: "2026-08-24", name: "Full Body", workoutType: "circuit", status: "completed" }]}
+        persisted={[
+          { id: "workout-1", dateIso: "2026-08-24", name: "Full Body", workoutType: "circuit", status: "completed", totalSets: 25, setsCompleted: 22 },
+        ]}
       />,
     );
     expect(screen.getAllByText("Full Body")).toHaveLength(1);
     expect(screen.getByText("22/25 exercises")).toBeInTheDocument();
   });
 
-  it("lists a workout read back from the database alone, with date and type but no duration", () => {
+  it("a workout read back from the database alone shows its duration, done-count and heaviest weight, surviving a reload", () => {
     render(
       <HistoryList
-        persisted={[{ id: "workout-3", dateIso: "2026-08-20", name: "Monday · Squat and push", workoutType: "classic_strength", status: "completed" }]}
+        persisted={[
+          {
+            id: "workout-3",
+            dateIso: "2026-08-20",
+            name: "Monday · Squat and push",
+            workoutType: "classic_strength",
+            status: "completed",
+            durationMs: 38 * 60_000,
+            totalSets: 24,
+            setsCompleted: 18,
+            topWeightKg: 60,
+          },
+        ]}
       />,
     );
     expect(screen.getByText("Monday · Squat and push")).toBeInTheDocument();
     expect(screen.getByText("Classic Strength")).toBeInTheDocument();
+    expect(screen.getByText("38 min")).toBeInTheDocument();
+    expect(screen.getByText("18/24 sets")).toBeInTheDocument();
+    expect(screen.getByText("Top set 60kg")).toBeInTheDocument();
+  });
+
+  it("a workout saved before the duration/weight column existed shows its done-count, with no duration or weight line invented", () => {
+    render(
+      <HistoryList
+        persisted={[
+          { id: "workout-4", dateIso: "2026-08-20", name: "Monday · Squat and push", workoutType: "classic_strength", status: "completed", totalSets: 24, setsCompleted: 18 },
+        ]}
+      />,
+    );
+    expect(screen.getByText("18/24 sets")).toBeInTheDocument();
+    expect(screen.queryByText(/min$/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Top set/)).not.toBeInTheDocument();
   });
 });
