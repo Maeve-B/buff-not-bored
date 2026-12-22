@@ -49,8 +49,8 @@ export function StrengthScreen({
     if (nextSessionId) applyNextSession(nextSessionId);
   }, [applyNextSession, nextSessionId]);
   useEffect(() => {
-    if (forceSessionId) forceSession(forceSessionId);
-  }, [forceSession, forceSessionId]);
+    if (forceSessionId && programme) forceSession(programme, forceSessionId);
+  }, [forceSession, programme, forceSessionId]);
   // Client-only, after mount (D-027): the server's first render is always "off" (no localStorage there).
   useEffect(() => applyRememberedLightDay(), [applyRememberedLightDay]);
   useEffect(() => {

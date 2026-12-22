@@ -43,9 +43,14 @@ export function strengthSessionPlan(programme: PresetProgramme, sessionId: strin
   return findPresetSession(programme, sessionId) ?? programme.sessions[0]!;
 }
 
-/** "Monday · Squat and push". */
+/** "Monday · Squat and push" — a session run as part of the programme's own rotation. */
 export function strengthWorkoutName(programme: PresetProgramme, sessionId: string): string {
   return presetSessionName(strengthSessionPlan(programme, sessionId));
+}
+
+/** "Squat and push" — a session started on its own (the Workouts tab, S-023): no day, since you can do it any day. */
+export function strengthStandaloneWorkoutName(programme: PresetProgramme, sessionId: string): string {
+  return strengthSessionPlan(programme, sessionId).focus;
 }
 
 /** The session after this one in the rotation (D-011). */

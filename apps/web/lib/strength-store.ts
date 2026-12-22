@@ -24,6 +24,7 @@ import {
   prescribeSessionWeights,
   resolveStartingWeight,
   STRENGTH_PROGRAMME,
+  strengthStandaloneWorkoutName,
   strengthWorkoutName,
   type StrengthSetLogInput,
 } from "./strength-service";
@@ -64,6 +65,8 @@ interface StrengthAppData {
   lastTime: Record<string, LastTimeOnExercise>;
   /** Exercises finished in this tab, newer than anything the page loaded. */
   lastTimeThisTab: Record<string, LastTimeOnExercise>;
+  /** Started on its own from the Workouts tab (S-023, `forceSession`), not as part of the programme's rotation — so it's shown and saved by its focus alone, with no day. */
+  standalone: boolean;
 }
 
 interface StrengthAppActions {
@@ -76,13 +79,16 @@ interface StrengthAppActions {
   /** Picks one of the programme's sessions before starting. */
   chooseSession: (sessionId: string) => void;
   /**
-   * The Workouts tab's "open exactly this one" (S-023) — unlike `chooseSession`,
-   * this is safe to call even if the last workout finished but you haven't
+   * The Workouts tab's "open exactly this one" (S-023) — takes the
+   * workout's own programme directly, rather than relying on
+   * `applyProgramme`'s effect (which no-ops while `status` is
+   * "completed", same as every other `apply*` above — exactly the state
+   * this can be called from, unlike those). Unlike `chooseSession`, this
+   * is safe to call even if the last workout finished but you haven't
    * tapped "Done" yet (nothing of its data is lost; it already persisted),
-   * though it still never interrupts one actually in progress, same as
-   * every other `apply*` above.
+   * though it still never interrupts one actually in progress.
    */
-  forceSession: (sessionId: string) => void;
+  forceSession: (programme: PresetProgramme, sessionId: string) => void;
   /** Switches today's session to/from a light day (§6.6) — only while it hasn't started. */
   toggleLightDay: () => void;
   /** The server's check-in-reported pain regions for today (S-018). Applied only before you start. */
@@ -111,6 +117,7 @@ function freshData(
   sessionId: string = nextStrengthSessionId(programme, undefined),
   isLightDay = false,
   painRegions: JointStressTag[] = [],
+  standalone = false,
 ): StrengthAppData {
   return {
     workoutId: crypto.randomUUID(),
@@ -131,7 +138,13 @@ function freshData(
     weightSaveError: undefined,
     lastTime: {},
     lastTimeThisTab: {},
+    standalone,
   };
+}
+
+/** "Wednesday · Deadlift and shoulders" as part of the rotation, or just "Deadlift and shoulders" standalone (S-023). */
+function workoutNameFor(state: Pick<StrengthAppData, "programme" | "sessionId" | "standalone">): string {
+  return state.standalone ? strengthStandaloneWorkoutName(state.programme, state.sessionId) : strengthWorkoutName(state.programme, state.sessionId);
 }
 
 function sameRegions(a: JointStressTag[], b: JointStressTag[]): boolean {
@@ -180,7 +193,7 @@ function buildSnapshot(state: StrengthAppData, status: PersistableStatus): Stren
   return {
     id: state.workoutId,
     dateIso: new Date().toISOString(),
-    workoutName: strengthWorkoutName(state.programme, state.sessionId),
+    workoutName: workoutNameFor(state),
     workoutType: "classic_strength",
     status,
     session: state.session,
@@ -251,6 +264,7 @@ export const useStrengthStore = create<StrengthAppState>((set, get) => {
         return {
           programme,
           sessionChosen: false,
+          standalone: false,
           session: buildStrengthSession(programme, state.sessionId, state.currentWeights, state.isLightDay, state.painRegions),
           painSwaps: painAdaptedSessionPlan(programme, state.sessionId, state.isLightDay, state.painRegions).swaps,
         };
@@ -261,6 +275,7 @@ export const useStrengthStore = create<StrengthAppState>((set, get) => {
         if (state.status !== "idle" || state.sessionChosen || state.sessionId === sessionId) return {};
         return {
           sessionId,
+          standalone: false,
           session: buildStrengthSession(state.programme, sessionId, state.currentWeights, state.isLightDay, state.painRegions),
           painSwaps: painAdaptedSessionPlan(state.programme, sessionId, state.isLightDay, state.painRegions).swaps,
         };
@@ -272,14 +287,21 @@ export const useStrengthStore = create<StrengthAppState>((set, get) => {
         return {
           sessionId,
           sessionChosen: true,
+          standalone: false,
           session: buildStrengthSession(state.programme, sessionId, state.currentWeights, state.isLightDay, state.painRegions),
           painSwaps: painAdaptedSessionPlan(state.programme, sessionId, state.isLightDay, state.painRegions).swaps,
         };
       }),
 
-    forceSession: (sessionId) => {
+    forceSession: (programme, sessionId) => {
       if (get().status === "completed") get().startNewWorkout();
+      if (get().status !== "idle") return;
+      set((state) => ({
+        programme,
+        session: buildStrengthSession(programme, state.sessionId, state.currentWeights, state.isLightDay, state.painRegions),
+      }));
       get().chooseSession(sessionId);
+      set({ standalone: true });
     },
 
     toggleLightDay: () =>
@@ -339,7 +361,7 @@ export const useStrengthStore = create<StrengthAppState>((set, get) => {
       const entry: CompletedStrengthWorkout = {
         id: state.workoutId,
         dateIso: new Date(completedAt).toISOString(),
-        workoutName: strengthWorkoutName(state.programme, state.sessionId),
+        workoutName: workoutNameFor(state),
         workoutType: "classic_strength",
         durationMs: completedAt - (state.startedAt ?? completedAt),
         totalSets: total,
@@ -367,7 +389,7 @@ export const useStrengthStore = create<StrengthAppState>((set, get) => {
         return {
           // Explicit, not freshData's default: this runs from a click, not SSR, so reading the
           // remembered choice (D-027) here carries it into the next workout with no hydration risk.
-          ...freshData(state.programme, state.currentWeights, sessionId, readRememberedLightDay(), state.painRegions),
+          ...freshData(state.programme, state.currentWeights, sessionId, readRememberedLightDay(), state.painRegions, state.standalone),
           sessionChosen: advanced,
           history: state.history,
           lastTimeThisTab,

@@ -202,8 +202,7 @@ describe("Starting a built-in session from the Workouts tab (S-023)", () => {
 
     cleanup();
     render(<StrengthScreen currentWeights={{}} programme={STRENGTH_PROGRAMME} forceSessionId="friday" />);
-    expect(screen.getByRole("heading", { name: "Friday" })).toBeInTheDocument();
-    expect(screen.getByText("Glutes and legs")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Glutes and legs" })).toBeInTheDocument();
   });
 
   it("saves against Preset Programme 1's own id, never the active programme's, so it can't move that programme's rotation", async () => {
@@ -222,10 +221,10 @@ describe("Starting a built-in session from the Workouts tab (S-023)", () => {
     const user = userEvent.setup();
     const { rerender } = render(<StrengthScreen currentWeights={{}} programme={STRENGTH_PROGRAMME} forceSessionId="monday" />);
     await startSession(user);
-    expect(screen.getByRole("heading", { name: "Monday · Squat and push", level: 1 })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Squat and push", level: 1 })).toBeInTheDocument();
 
     rerender(<StrengthScreen currentWeights={{}} programme={STRENGTH_PROGRAMME} forceSessionId="friday" />);
-    expect(screen.getByRole("heading", { name: "Monday · Squat and push", level: 1 })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Squat and push", level: 1 })).toBeInTheDocument();
   });
 
   it("safely opens a different built-in session even if the last one finished but you haven't tapped Done yet", async () => {
@@ -237,8 +236,19 @@ describe("Starting a built-in session from the Workouts tab (S-023)", () => {
     expect(screen.getByText("Workout Complete")).toBeInTheDocument();
 
     rerender(<StrengthScreen currentWeights={{}} programme={STRENGTH_PROGRAMME} forceSessionId="friday" />);
-    expect(screen.getByRole("heading", { name: "Friday" })).toBeInTheDocument();
-    expect(screen.getByText("Glutes and legs")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Glutes and legs" })).toBeInTheDocument();
+  });
+
+  it("is shown and saved by its focus alone, with no day, since you can do it any day", async () => {
+    const user = userEvent.setup();
+    render(<StrengthScreen currentWeights={{}} programme={STRENGTH_PROGRAMME} forceSessionId="wednesday" />);
+    expect(screen.queryByRole("heading", { name: "Wednesday" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Choose a session" })).not.toBeInTheDocument();
+
+    await startSession(user);
+    expect(screen.getByRole("heading", { name: "Deadlift and shoulders", level: 1 })).toBeInTheDocument();
+
+    expect(persistWorkoutSnapshot).toHaveBeenLastCalledWith(expect.objectContaining({ workoutName: "Deadlift and shoulders" }));
   });
 });
 

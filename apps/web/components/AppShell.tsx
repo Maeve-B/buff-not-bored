@@ -50,12 +50,12 @@ export function AppShell({ children }: { children: ReactNode }) {
         className="fixed inset-x-0 bottom-0 z-10 border-t border-slate-200 bg-white sm:hidden"
         aria-label="Primary"
       >
-        <div className="mx-auto flex max-w-2xl items-stretch justify-around">
+        <div className="mx-auto flex max-w-2xl items-stretch justify-around px-1">
           {NAV_ITEMS.map((item) => (
             <Link
               key={item.href}
               href={item.href}
-              className={`flex flex-1 flex-col items-center gap-1 py-2.5 text-xs font-medium ${
+              className={`flex flex-1 flex-col items-center gap-1 px-1 py-2.5 text-xs font-medium ${
                 isActive(item.href) ? "text-accent-600" : "text-slate-500"
               }`}
             >
