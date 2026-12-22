@@ -48,8 +48,10 @@ export interface HistoryEntry {
   dateIso: string;
   workoutName: string;
   workoutType: WorkoutType;
-  durationMs: number;
-  completedLabel: string; // e.g. "22/25 exercises" or "18/24 sets" — unit differs by type, so it's pre-formatted here
+  /** Absent for a session read back from the database (S-007) — only this tab's own just-finished sessions know how long they took. */
+  durationMs?: number;
+  /** e.g. "22/25 exercises" or "18/24 sets" — unit differs by type, so it's pre-formatted here. Absent for the same reason as `durationMs`. */
+  completedLabel?: string;
 }
 
 /** Result of persisting a workout snapshot (lib/actions/save-workout.ts) — a typed outcome, never a silent success on failure. */
