@@ -41,6 +41,17 @@ describe("Home screen — the primary entry point", () => {
     const programmesLink = screen.getByRole("link", { name: /see all your programmes/i });
     expect(within(programmesLink).getByText(PRESET_PROGRAMME_1.name)).toBeInTheDocument();
   });
+
+  it("doesn't offer to build a new programme unless asked to", () => {
+    render(<HomeScreen programme={PRESET_PROGRAMME_1} nextSessionId={firstSession.id} />);
+    expect(screen.queryByRole("link", { name: /build a new programme/i })).not.toBeInTheDocument();
+  });
+
+  it("offers to build a new programme once you already have one, without implying the current one stops", () => {
+    render(<HomeScreen programme={PRESET_PROGRAMME_1} nextSessionId={firstSession.id} offerNewProgramme />);
+    expect(screen.getByRole("link", { name: /build a new programme/i })).toHaveAttribute("href", "/programme/new");
+    expect(screen.getByText(/stays active until you accept a new one/)).toBeInTheDocument();
+  });
 });
 
 describe("Home: carrying on with setup (S-015)", () => {

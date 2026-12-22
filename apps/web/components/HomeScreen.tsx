@@ -20,17 +20,25 @@ import { Card } from "./ui/Card";
  * accept a generated one, S-012) and the session due next in its rotation
  * — the same data Strength itself runs on (strength-programme.ts), not the
  * old seeded "8 Week Strength" sample this screen used to show.
+ *
+ * `offerNewProgramme`: once you already have a programme, Home also offers
+ * the same starting screen a brand-new user sees (/programme/new) in case
+ * you'd like a different one — your current programme stays active until
+ * you accept a new one (D-019), so this is never shown to a new user who
+ * doesn't have one yet.
  */
 export function HomeScreen({
   programme,
   nextSessionId,
   setupPrompt,
   checkIn,
+  offerNewProgramme = false,
 }: {
   programme: PresetProgramme;
   nextSessionId: string;
   setupPrompt?: { number: number; of: number } | "nearly_done";
   checkIn?: CheckIn;
+  offerNewProgramme?: boolean;
 }) {
   const router = useRouter();
   const [changingCheckIn, setChangingCheckIn] = useState(false);
@@ -91,6 +99,15 @@ export function HomeScreen({
           </Button>
         </Link>
       </Card>
+
+      {offerNewProgramme && (
+        <p className="-mt-4 text-center text-xs text-slate-500">
+          <Link href="/programme/new" className="font-semibold underline underline-offset-2">
+            Build a new programme
+          </Link>{" "}
+          — {programme.name} stays active until you accept a new one.
+        </p>
+      )}
 
       <div className="flex items-center gap-3 text-xs font-semibold uppercase tracking-wide text-slate-400">
         <div className="h-px flex-1 bg-slate-200" />

@@ -52,5 +52,5 @@ export default async function HomePage() {
   // You've only just set up today, so there's nothing to "welcome back" from: the check-in starts tomorrow.
   const setUpToday = confirmedAt !== undefined && localDate(confirmedAt) === today;
   if (!checkIn && !setUpToday) return <CheckInConversation />;
-  return <HomeScreen programme={programme} nextSessionId={nextSessionId} checkIn={checkIn} />;
+  return <HomeScreen programme={programme} nextSessionId={nextSessionId} checkIn={checkIn} offerNewProgramme />;
 }
