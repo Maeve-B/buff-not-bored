@@ -3,30 +3,30 @@
 ## What was built
 - A 5th bottom nav tab, "Workouts", between Home and History, with a little breathing room now at both edges so "Programmes" doesn't run to the screen edge at 375px.
 - The tab is **category tiles**: Lower Body, Upper Body, Core, Full Body, each with a placeholder image area (Maeve's own illustrations go there later) and a workout count. Tapping one opens that category's workouts.
-- Each workout's own card shows an approximate duration, how many exercises, the equipment needed, and an intensity rating as 1–3 stars (beginner to advanced — the highest skill level among that workout's exercises, from the exercise library). Duration is estimated from each exercise's own sets, reps/seconds and the engine's own recommended rest time (§6.3: 2–3 min rest for a compound lift, 60–90s for isolation) — not a flat per-set guess.
+- Each workout's own card shows an approximate duration, how many exercises, the equipment needed, and intensity as a label (Beginner/Intermediate/Advanced) alongside a small 3-segment bar — the highest skill level among that workout's exercises, from the exercise library. Duration is estimated from each exercise's own sets, reps/seconds and the engine's own recommended rest time (§6.3: 2–3 min rest for a compound lift, 60–90s for isolation) — not a flat per-set guess.
 - **Every category now has real workouts**, built from the exercise library with the same engine rules as everywhere else (8–12 reps / 3 sets for a standard exercise, 2 sets for a short beginner one, 20–30s if timed instead):
 
   **Lower Body**
-  - *Bodyweight Legs* (★☆☆, ~6 min, Bodyweight) — Bodyweight Squat Pulses, Glute Bridge
-  - *Squat and Hinge* (★★☆, ~24 min, Barbell/Squat rack/Weight machines) — Back Squat, Romanian Deadlift, Leg Press, Leg Curl
-  - *Advanced Legs* (★★★, ~24 min, Barbell/Bench/Dumbbells/Squat rack/Weight machines) — Front Squat, Bulgarian Split Squat, Hip Thrust, Leg Curl
+  - *Bodyweight Legs* (Beginner, ~6 min, Bodyweight) — Bodyweight Squat Pulses, Glute Bridge
+  - *Squat and Hinge* (Intermediate, ~24 min, Barbell/Squat rack/Weight machines) — Back Squat, Romanian Deadlift, Leg Press, Leg Curl
+  - *Advanced Legs* (Advanced, ~24 min, Barbell/Bench/Dumbbells/Squat rack/Weight machines) — Front Squat, Bulgarian Split Squat, Hip Thrust, Leg Curl
 
   **Upper Body**
-  - *Bodyweight Upper Body* (★☆☆, ~6 min, Bodyweight/Pull-up bar) — Push-Ups, Dead Hang
-  - *Push and Pull* (★★☆, ~21 min, Bench/Dumbbells) — Overhead Press, Chest-Supported DB Row, Lateral Raises, Hammer Curl
-  - *Advanced Pull* (★★★, ~21 min, Barbell/Cable machine/Pull-up bar) — Pull-Up, Chin-Up, Face Pull, Barbell Curl
+  - *Bodyweight Upper Body* (Beginner, ~6 min, Bodyweight/Pull-up bar) — Push-Ups, Dead Hang
+  - *Push and Pull* (Intermediate, ~21 min, Bench/Dumbbells) — Overhead Press, Chest-Supported DB Row, Lateral Raises, Hammer Curl
+  - *Advanced Pull* (Advanced, ~21 min, Barbell/Cable machine/Pull-up bar) — Pull-Up, Chin-Up, Face Pull, Barbell Curl
 
   **Core**
-  - *Core Blast* (★★☆, ~16 min, Bodyweight/Cable machine/Pull-up bar) — Hanging Knee Raise, Pallof Press, Side Plank, Cable Woodchop
-  - *Bodyweight Core* (★☆☆, ~7 min, Bodyweight) — Plank, Dead Bug, Bird Dog
-  - *Core and Carry* (★★☆, ~18 min, Dumbbells/Pull-up bar/Weight machines) — Russian Twists, Captain's Chair Knee Raise, Farmer Carry, Hanging Knee Raise
+  - *Core Blast* (Intermediate, ~16 min, Bodyweight/Cable machine/Pull-up bar) — Hanging Knee Raise, Pallof Press, Side Plank, Cable Woodchop
+  - *Bodyweight Core* (Beginner, ~7 min, Bodyweight) — Plank, Dead Bug, Bird Dog
+  - *Core and Carry* (Intermediate, ~18 min, Dumbbells/Pull-up bar/Weight machines) — Russian Twists, Captain's Chair Knee Raise, Farmer Carry, Hanging Knee Raise
 
   **Full Body**
-  - *Squat and Push* (★★☆, ~34 min, Preset Programme 1, Monday)
-  - *Deadlift and Shoulders* (★★☆, ~35 min, Preset Programme 1, Wednesday)
-  - *Glutes and Legs* (★☆☆, ~43 min, Preset Programme 1, Friday) — checked this one specifically: of its 8 exercises only 2 (Hip Thrust Machine, Leg Press) are lower-body; the rest is pull-up work, Incline DB Press, a row, Lateral Raises and a Farmer's Carry, so it's genuinely a full-body session and stays here, not Lower Body.
-  - *Full Body* (★★☆, ~27 min, the programme generator, S-011) — Back Squat, Flat Bench Press, Bent-Over Row, Plank, Barbell Curl
-  - *Circuit* (★★☆) — the existing Circuit workout, unchanged
+  - *Squat and Push* (Intermediate, ~34 min, Preset Programme 1, Monday)
+  - *Deadlift and Shoulders* (Intermediate, ~35 min, Preset Programme 1, Wednesday)
+  - *Glutes and Legs* (Beginner, ~43 min, Preset Programme 1, Friday) — checked this one specifically: of its 8 exercises only 2 (Hip Thrust Machine, Leg Press) are lower-body; the rest is pull-up work, Incline DB Press, a row, Lateral Raises and a Farmer's Carry, so it's genuinely a full-body session and stays here, not Lower Body.
+  - *Full Body* (Intermediate, ~27 min, the programme generator, S-011) — Back Squat, Flat Bench Press, Bent-Over Row, Plank, Barbell Curl
+  - *Circuit* (Intermediate) — the existing Circuit workout, unchanged
 
 - Every workout still leads with what it focuses on, not a weekday — you can do any of these on any day. Tapping into one opens it **as a standalone**: no programme name, no day, no day-switcher — on the overview, the active workout, and in History.
 - Starting a built-in session from here can never shift your active programme's rotation, whatever programme you're actually on. Verified in the browser with a generated 4-day programme active.
@@ -55,7 +55,7 @@
 - Full Body and Core Blast are each their own single-session "programme" internally (`packages/domain/src/data/built-in-workouts.ts`) so they can reuse every existing screen and rule unchanged — they're not part of any rotation and never will be unless you ask for that. The eight new Lower Body/Upper Body/Core workouts are built the same way, by a shared helper, so adding another is now a short, consistent addition.
 - Which exercises make up each new workout are plain picks, not derived from any rule, chosen to spread across the three star levels and across bodyweight-only through full-gym equipment — happy to swap any of them.
 - "Bodyweight Legs" and "Bodyweight Core" are genuinely bodyweight-only; "Bodyweight Upper Body" needs a pull-up bar too, since there's no bodyweight compound pulling exercise in the library — the least equipment a pull can need.
-- There's no advanced-level core exercise in the library at all, so Core tops out at ★★☆ for now (flagged, not a bug).
+- There's no advanced-level core exercise in the library at all, so Core tops out at Intermediate for now (flagged, not a bug).
 - Duration is now estimated from the engine's own numbers — sets, reps/seconds, and the recommended rest for a compound vs. an isolation exercise (rest only between sets, none after the last) — rather than a flat guess, but it still assumes a rough 3 seconds per rep (the one number the engine doesn't supply), so it's an estimate, not a measurement.
 - All tests and typecheck pass across domain, db and web.
 

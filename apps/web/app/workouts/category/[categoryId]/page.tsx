@@ -4,11 +4,25 @@ import { WORKOUT_CATEGORIES, workoutTilesFor } from "@/lib/workout-categories";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 
-function IntensityStars({ intensity }: { intensity: 1 | 2 | 3 }) {
+const INTENSITY_LABELS: Record<1 | 2 | 3, string> = {
+  1: "Beginner",
+  2: "Intermediate",
+  3: "Advanced",
+};
+
+function IntensityBar({ intensity }: { intensity: 1 | 2 | 3 }) {
   return (
-    <span aria-label={`Intensity ${intensity} of 3`} className="text-amber-500">
-      {"★".repeat(intensity)}
-      <span className="text-slate-300">{"★".repeat(3 - intensity)}</span>
+    <span className="flex items-center gap-1.5">
+      <span className="text-xs font-medium text-slate-500">{INTENSITY_LABELS[intensity]}</span>
+      <span aria-label={`Intensity ${intensity} of 3`} className="flex items-center gap-0.5">
+        {[1, 2, 3].map((segment) => (
+          <span
+            key={segment}
+            aria-hidden
+            className={`h-1.5 w-4 rounded-full ${segment <= intensity ? "bg-amber-500" : "bg-slate-200"}`}
+          />
+        ))}
+      </span>
     </span>
   );
 }
@@ -36,7 +50,7 @@ export default async function WorkoutCategoryPage({ params }: { params: Promise<
               <Card className="flex flex-col gap-2 p-4 active:bg-slate-50">
                 <div className="flex items-center justify-between gap-3">
                   <span className="font-semibold text-slate-800">{tile.label}</span>
-                  <IntensityStars intensity={tile.intensity} />
+                  <IntensityBar intensity={tile.intensity} />
                 </div>
                 <div className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-slate-500">
                   <span>~{tile.approxMinutes} min</span>
