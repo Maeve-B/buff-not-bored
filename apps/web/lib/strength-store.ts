@@ -296,10 +296,10 @@ export const useStrengthStore = create<StrengthAppState>((set, get) => {
     forceSession: (programme, sessionId) => {
       if (get().status === "completed") get().startNewWorkout();
       if (get().status !== "idle") return;
-      set((state) => ({
-        programme,
-        session: buildStrengthSession(programme, state.sessionId, state.currentWeights, state.isLightDay, state.painRegions),
-      }));
+      // Only `programme` needs setting directly here — chooseSession (below) reads
+      // it from state and rebuilds `session` itself for the real `sessionId`, so
+      // building one here first would only be thrown away.
+      set({ programme });
       get().chooseSession(sessionId);
       set({ standalone: true });
     },
@@ -308,7 +308,9 @@ export const useStrengthStore = create<StrengthAppState>((set, get) => {
       set((state) => {
         if (state.status !== "idle") return {};
         const isLightDay = !state.isLightDay;
-        writeRememberedLightDay(isLightDay);
+        // A standalone workout (S-023) isn't your real rotation, so toggling light day here
+        // shouldn't change the device-wide remembered choice the *next real* session reads.
+        if (!state.standalone) writeRememberedLightDay(isLightDay);
         return {
           isLightDay,
           session: buildStrengthSession(state.programme, state.sessionId, state.currentWeights, isLightDay, state.painRegions),

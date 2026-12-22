@@ -262,6 +262,17 @@ describe("Starting a built-in session from the Workouts tab (S-023)", () => {
     expect(screen.getByRole("heading", { name: "Squat and push", level: 1 })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Wednesday" })).not.toBeInTheDocument();
   });
+
+  it("toggling Light day on a standalone workout doesn't change what a later, real rotation session remembers", async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<StrengthScreen currentWeights={{}} programme={STRENGTH_PROGRAMME} forceSessionId="monday" />);
+    await user.click(screen.getByRole("switch", { name: /light day/i }));
+    expect(screen.getByRole("switch", { name: /light day/i })).toHaveAttribute("aria-checked", "true");
+    unmount();
+
+    render(<StrengthScreen currentWeights={{}} />);
+    expect(screen.getByRole("switch", { name: /light day/i })).toHaveAttribute("aria-checked", "false");
+  });
 });
 
 describe("The rotation (D-011)", () => {
