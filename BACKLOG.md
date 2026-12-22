@@ -186,7 +186,7 @@ _Spec §5.1, §5.2, §6.6, §12 Phase 1 items 9, 10 and 13; decision 9 (D-018). 
 - Notes (code review): a session's feedback is now also remembered for the length of that session (sessionStorage), so following the readiness link to an exercise page and back doesn't re-show the picker and risk double-logging.
 - Done when: two hard sessions running on an exercise bring up the three choices, and nothing changes until you pick one.
 
-### S-020 · Home shows your real programme — status: done (PR pending)
+### S-020 · Home shows your real programme — status: done (PR #35, merged)
 - Epic: R-01 (item 10) · Spec: §5.2
 - Screens: Home — the programme card, and a new starting screen for someone with no training needs saved yet
 - Design-first: yes (Home, onboarding). Working skeleton only, built to the structure of Maeve's screenshot (2026-12-22) in the app's own styling, not her screenshot's visual design.
