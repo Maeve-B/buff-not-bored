@@ -186,6 +186,15 @@ _Spec §5.1, §5.2, §6.6, §12 Phase 1 items 9, 10 and 13; decision 9 (D-018). 
 - Notes (code review): a session's feedback is now also remembered for the length of that session (sessionStorage), so following the readiness link to an exercise page and back doesn't re-show the picker and risk double-logging.
 - Done when: two hard sessions running on an exercise bring up the three choices, and nothing changes until you pick one.
 
+### S-020 · Home shows your real programme — status: done (PR pending)
+- Epic: R-01 (item 10) · Spec: §5.2
+- Screens: Home — the programme card, and a new starting screen for someone with no training needs saved yet
+- Design-first: yes (Home, onboarding). Working skeleton only, built to the structure of Maeve's screenshot (2026-12-22) in the app's own styling, not her screenshot's visual design.
+- Depends on: S-011 ✅, S-012 ✅, S-013 ✅
+- Notes: the programme card read from an unrelated, unused seeded programme ("8 Week Strength") instead of your actual active programme (Preset 1, or an accepted generated one) — now reads the same data Strength itself runs on (`loadActiveProgramme`/`loadNextStrengthSessionId`). The new starting screen offers the three goals the generator actually supports (Strength, Build muscle, General fitness) plus Circuits; Circuits needs no setup and goes straight to the Circuit workout, since the generator doesn't produce one. Days a week offers 2–4 only (no 5: full body only, no split logic yet in Phase 1). The screenshot's free-text box is left out — nothing reads free text yet (that's the AI chat, a later slice) and a box that silently does nothing would be misleading. Picking a goal and days a week isn't enough on its own to generate a programme, so "Build my programme" pre-fills those two answers into the existing one-question-at-a-time setup and carries on from there, with a line on screen saying a few more questions follow.
+- Notes: the Programmes tab still shows the same old placeholder plan — untouched here, out of scope for this slice (see Discovered).
+- Done when: Home's programme card always matches what Strength actually runs; a brand-new user sees a goal/days starting screen instead of being dropped straight into the full question-by-question setup.
+
 ## Discovered (untriaged)
 - The rule checker's "core" coverage gap fires at both session and weekly scope for the same reason (no compound core exercise exists yet) — S-013's review screen should group explained gaps by pattern before showing them, not list each scope's copy of the same gap (from S-010, see `programme-checker.ts`'s doc comment and D-023).
 - Weight history has no pagination yet (from PR #6).
@@ -195,7 +204,7 @@ _Spec §5.1, §5.2, §6.6, §12 Phase 1 items 9, 10 and 13; decision 9 (D-018). 
 - §9.1 has no knee-flexion movement pattern, so Leg Curl is filed under hinge (S-003). Propose adding one to the spec.
 - Assisted Pull-Up and Assisted Dead Hang are alone in their swap groups until the library expansion adds band-assisted and negative pull-ups (§10.2). Swap has nothing to offer them yet.
 - The exercise page offers a weight box even for unloaded exercises (Plank, Captain's Chair Knee Raise).
-- Home and Programmes still show the old seeded "8 Week Strength" (Mon/Wed) while Strength runs Preset 1. Left as is until Maeve designs Home (2026-10-21).
+- Programmes still shows the old seeded "8 Week Strength" (Mon/Wed) while Strength runs Preset 1. Home itself was fixed in S-020 (2026-12-22); the Programmes tab still needs the same treatment, and it's a bigger one — it's built entirely on the older multi-week `TrainingProgramme` model (resolveTodaysScheduledWorkout, weeks), not the rotation-based `PresetProgramme` model (S-010) that Strength and the generator actually use. There's no week concept to show for a rotation programme, so this isn't a drop-in fix.
 - `pnpm test` empties the local database: packages/db's integration tests clear every table before each test (pre-existing). Point tests at their own database so your local data survives.
 - Saved Strength sets record only the bottom of the rep range as their target; the full range lives in the programme. History and Progress may want the range later.
 - The Strength summary's "progression recommendations" still come from the old engine; S-005 replaces them with the nudge.
