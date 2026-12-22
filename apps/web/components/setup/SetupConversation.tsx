@@ -175,6 +175,13 @@ export function SetupConversation({
   const step = conversationStep(stepId);
   const progress = questionProgress(stepId, answers, universe);
 
+  // Every question already answered this sitting, in order, excluding the one
+  // on screen now — shown above it so earlier answers stay visible as you go,
+  // each with its own "Change" (Maeve, 2026-12-22: "each question should
+  // appear on the screen... then reveal the next question", go back and
+  // skip/change any of them).
+  const transcript = applicableSteps(answers, universe).filter((s) => s.field !== undefined && s.id !== stepId && answered.includes(s.id));
+
   // Each question (and the final "Saved" screen) starts at the top, so a long
   // summary scrolled down doesn't leave a short screen after it out of view.
   useEffect(() => {
@@ -285,6 +292,24 @@ export function SetupConversation({
         )}
       </div>
 
+      {transcript.length > 0 && (
+        <Card className="p-4">
+          <ul className="flex flex-col divide-y divide-slate-100">
+            {transcript.map((s) => (
+              <li key={s.id} className="flex items-start justify-between gap-3 py-2 text-sm">
+                <span>
+                  <span className="block text-xs text-slate-500">{STEP_NAMES[s.id]}</span>
+                  <span className="text-slate-900">{describeAnswer(s.id, answers, exercises, unit)}</span>
+                </span>
+                <button type="button" onClick={() => change(s.id)} className="shrink-0 text-xs font-semibold underline underline-offset-2">
+                  Change
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
       {justFinishedProfile && (
         <p className="rounded-lg bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-700">
           That's your fitness profile. Now let's build your programme.
@@ -308,24 +333,6 @@ export function SetupConversation({
             optional={step.optional}
           />
         </div>
-
-        {stepId === "summary" && (
-          <ul className="flex flex-col divide-y divide-slate-100">
-            {applicableSteps(answers, universe)
-              .filter((s) => s.field !== undefined)
-              .map((s) => (
-                <li key={s.id} className="flex items-start justify-between gap-3 py-2 text-sm">
-                  <span>
-                    <span className="block text-xs text-slate-500">{STEP_NAMES[s.id]}</span>
-                    <span className="text-slate-900">{describeAnswer(s.id, answers, exercises, unit)}</span>
-                  </span>
-                  <button type="button" onClick={() => change(s.id)} className="shrink-0 text-xs font-semibold underline underline-offset-2">
-                    Change
-                  </button>
-                </li>
-              ))}
-          </ul>
-        )}
 
         {issues.map((issue) => {
           const target = stepForField(issue.field);

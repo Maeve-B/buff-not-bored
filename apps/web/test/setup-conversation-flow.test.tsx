@@ -69,6 +69,28 @@ describe("The setup conversation on Home (S-015)", () => {
     expect(saveConversationDraft).toHaveBeenLastCalledWith({ answers: { goal: "strength" }, stepId: "trainingDuration", answered: ["goal"], paused: false });
   });
 
+  it("keeps every answered question visible above the one on screen now, each with its own Change (2026-12-22, Maeve: 'reveal the next question')", async () => {
+    const user = userEvent.setup();
+    render(<SetupConversation initialDraft={undefined} exercises={exercises} />);
+
+    await tap(user, "Get stronger");
+    expect(screen.getByText("Goal")).toBeInTheDocument(); // the answered question, shown above the new one
+    expect(screen.getByText("Get stronger")).toBeInTheDocument();
+    expect(screen.getByText(/How long have you been training regularly\?/)).toBeInTheDocument();
+
+    await tap(user, "A year or more");
+    expect(screen.getByText("Goal")).toBeInTheDocument(); // still there
+    expect(screen.getByText("Training for")).toBeInTheDocument();
+    expect(screen.getByText("A year or more")).toBeInTheDocument();
+
+    // Tapping an earlier answer's Change jumps straight back to it, without losing the later one.
+    await user.click(screen.getAllByRole("button", { name: "Change" })[0]!);
+    expect(screen.getByText(/What's your main goal right now\?/)).toBeInTheDocument();
+    await tap(user, "Build muscle");
+    expect(screen.getByText("Build muscle")).toBeInTheDocument();
+    expect(screen.getByText(/How long have you been training regularly\?/)).toBeInTheDocument();
+  });
+
   it("only asks about a heaviest dumbbell if you have dumbbells", async () => {
     const user = userEvent.setup();
     const draft: NeedsConversationDraft = { answers: { daysPerWeek: 3 }, stepId: "equipment", answered: [], paused: false };
