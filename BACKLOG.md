@@ -15,7 +15,7 @@
 - Done when: <one or two observable outcomes>
 ```
 
-### S-007 · History screen — status: in-review (PR pending — review pack sent, minimal effort per Maeve's go-ahead 2026-12-21)
+### S-007 · History screen — status: done (PR #32)
 - Epic: R-01 (item 8, History half) · Spec: §5.8
 - Screens: History
 - Design-first: no (not on the design-first list). Working skeleton only, least effort of tonight's slices.
@@ -168,7 +168,7 @@ _Spec §5.1, §5.2, §6.6, §12 Phase 1 items 9, 10 and 13; decision 9 (D-018). 
 - Notes (2026-12-21): built on `feature/light-day` (off `origin/main`, not stacked), visual review pack in `reviews/light-day/`. Per Maeve's feedback, the switch now remembers your last choice between sessions (D-027) instead of always starting off — stored per-device in localStorage, no schema change. Waiting on Maeve to say go-ahead to open the PR.
 - Done when: any Strength session can be switched to a light day before starting, and a light day never shows "ready to go up".
 
-### S-018 · Adapting from your check-in — status: in-review (PR pending — review pack sent, barebones per Maeve's go-ahead 2026-12-21)
+### S-018 · Adapting from your check-in — status: done (PR #31)
 - Epic: R-01 (item 13) · Spec: §6.6, §4.1, §3.3
 - Screens: Strength overview (skeleton) — the Home check-in itself is unchanged (S-016)
 - Design-first: no (Strength overview isn't on the design-first list; built as a working skeleton, proposed not designed)
@@ -227,3 +227,5 @@ _Spec §5.1, §5.2, §6.6, §12 Phase 1 items 9, 10 and 13; decision 9 (D-018). 
 - PR #17 · S-015 Setup conversation on Home (`feature/setup-conversation`)
 - PR #18 · S-016 Daily check-in on Home (`feature/check-in`)
 - PR #19 · S-009 Library additions for the generator (`feature/library-expansion`)
+- PR #31 · S-018 Adapting from your check-in (`feature/adapt-from-checkin`)
+- PR #32 · S-007 History screen reads sessions back from the database (`feature/history-screen`)
