@@ -1,9 +1,11 @@
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { PresetProgramme } from "@buff-not-bored/domain";
 import { StrengthScreen } from "@/components/strength/StrengthScreen";
 import { saveStartingWeight } from "@/lib/actions/exercise-capability";
 import { persistWorkoutSnapshot } from "@/lib/actions/save-workout";
+import { STRENGTH_PROGRAMME } from "@/lib/strength-service";
 import { getInitialStrengthState, useStrengthStore } from "@/lib/strength-store";
 
 // Persistence is exercised separately (test/save-workout.integration.test.ts,
@@ -176,6 +178,67 @@ describe("Strength runs Preset Programme 1 (S-004, spec §10.1)", () => {
         scheduledWorkoutId: "wednesday",
       }),
     );
+  });
+});
+
+describe("Starting a built-in session from the Workouts tab (S-023)", () => {
+  // A stand-in for "whatever the active programme actually is" — a different id
+  // and session ids than Preset Programme 1's own, like a generated programme would have.
+  const otherActiveProgramme: PresetProgramme = {
+    id: "generated-xyz",
+    name: "Your programme",
+    source: "generated",
+    goal: "general_fitness",
+    sessions: [
+      { id: "day-1", dayLabel: "Day 1", focus: "Full body", slots: [{ exerciseId: "squats", sets: 3, reps: { min: 6, max: 10 } }] },
+      { id: "day-2", dayLabel: "Day 2", focus: "Full body", slots: [{ exerciseId: "squats", sets: 3, reps: { min: 6, max: 10 } }] },
+    ],
+  };
+
+  it("opens the built-in session asked for (`forceSessionId`), even over an active programme already loaded in this tab", async () => {
+    // Simulates having visited Strength first, on your actual (different) active programme.
+    render(<StrengthScreen currentWeights={{}} programme={otherActiveProgramme} nextSessionId="day-1" />);
+    expect(screen.getByRole("heading", { name: "Day 1" })).toBeInTheDocument();
+
+    cleanup();
+    render(<StrengthScreen currentWeights={{}} programme={STRENGTH_PROGRAMME} forceSessionId="friday" />);
+    expect(screen.getByRole("heading", { name: "Friday" })).toBeInTheDocument();
+    expect(screen.getByText("Glutes and legs")).toBeInTheDocument();
+  });
+
+  it("saves against Preset Programme 1's own id, never the active programme's, so it can't move that programme's rotation", async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<StrengthScreen currentWeights={{}} programme={otherActiveProgramme} nextSessionId="day-1" />);
+    unmount();
+    render(<StrengthScreen currentWeights={{}} programme={STRENGTH_PROGRAMME} forceSessionId="wednesday" />);
+    await startSession(user);
+
+    expect(persistWorkoutSnapshot).toHaveBeenLastCalledWith(
+      expect.objectContaining({ programmeId: "preset-programme-1", scheduledWorkoutId: "wednesday" }),
+    );
+  });
+
+  it("never interrupts a workout actually in progress, even if you tap a different one", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<StrengthScreen currentWeights={{}} programme={STRENGTH_PROGRAMME} forceSessionId="monday" />);
+    await startSession(user);
+    expect(screen.getByRole("heading", { name: "Monday · Squat and push", level: 1 })).toBeInTheDocument();
+
+    rerender(<StrengthScreen currentWeights={{}} programme={STRENGTH_PROGRAMME} forceSessionId="friday" />);
+    expect(screen.getByRole("heading", { name: "Monday · Squat and push", level: 1 })).toBeInTheDocument();
+  });
+
+  it("safely opens a different built-in session even if the last one finished but you haven't tapped Done yet", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<StrengthScreen currentWeights={{}} programme={STRENGTH_PROGRAMME} forceSessionId="monday" />);
+    await startSession(user);
+    await user.click(within(squatsCard()).getByRole("button", { name: "Complete set 1" }));
+    await user.click(screen.getByRole("button", { name: /finish workout/i }));
+    expect(screen.getByText("Workout Complete")).toBeInTheDocument();
+
+    rerender(<StrengthScreen currentWeights={{}} programme={STRENGTH_PROGRAMME} forceSessionId="friday" />);
+    expect(screen.getByRole("heading", { name: "Friday" })).toBeInTheDocument();
+    expect(screen.getByText("Glutes and legs")).toBeInTheDocument();
   });
 });
 

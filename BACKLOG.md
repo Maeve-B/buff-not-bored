@@ -216,6 +216,15 @@ _Spec §5.1, §5.2, §6.6, §12 Phase 1 items 9, 10 and 13; decision 9 (D-018). 
 - Notes (2026-12-22): built and screenshotted on `feature/conversation-dark-theme`, visual only — no question, order, validation or saved data changed. Two real (non-styling) bugs found while reviewing its screenshots were pulled onto their own branch and shipped separately (PR #38, see the S-021 fix note above) rather than held up with the restyle. Maeve asked to style this later rather than ship the restyle now ("That's ok we're going to style this later") — branch kept, not merged, parked until then.
 - Done when: Maeve's ready for the restyle; then open and merge its own PR from this branch (rebased onto main first, since #38 has since landed separately).
 
+### S-023 · A Workouts tab — status: built, awaiting review (branch `feature/workouts-tab`)
+- Epic: Figma red post-it, node 18:11 ("Add a new tab called 'Workouts' where we show individual workouts available on the app. For now, show them in one list.")
+- Screens: a 5th bottom nav tab ("Workouts"), and its list screen. Tapping a row opens the existing Strength or Circuit screen — no new workout screen.
+- Design-first: no mockup given — built as a plain list, labelled "proposed, not designed."
+- Notes: the list is the app's own built-in workouts — Preset Programme 1's three named sessions (Monday/Wednesday/Friday) plus Circuit — not whatever's in your active programme right now (Home and Strength already show that). Starting one of the three from here can't move your active programme's rotation: it's always saved against Preset Programme 1's own id, which only matches your active programme if that's what you're actually on. Covered by a test (`test/strength-flow.test.tsx`, "Starting a built-in session from the Workouts tab").
+- Notes: Strength and this tab's built-in sessions share one in-memory store, so `/code-review` caught that tapping a different workout here while one was already mid-way-through elsewhere would silently reopen the old one. Fixed: it's still never interrupted once actually in progress (same rule as everywhere else in that store), but a session that's finished and just waiting for "Done" is now safely swapped away from, since nothing of its data is at risk.
+- Depends on: none (reuses Strength/Circuit as they stand)
+- Done when: Maeve's seen the screenshots and approved; then open and merge its PR.
+
 ## Discovered (untriaged)
 - The rule checker's "core" coverage gap fires at both session and weekly scope for the same reason (no compound core exercise exists yet) — S-013's review screen should group explained gaps by pattern before showing them, not list each scope's copy of the same gap (from S-010, see `programme-checker.ts`'s doc comment and D-023).
 - Weight history has no pagination yet (from PR #6).

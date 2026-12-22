@@ -75,6 +75,14 @@ interface StrengthAppActions {
   applyNextSession: (sessionId: string) => void;
   /** Picks one of the programme's sessions before starting. */
   chooseSession: (sessionId: string) => void;
+  /**
+   * The Workouts tab's "open exactly this one" (S-023) — unlike `chooseSession`,
+   * this is safe to call even if the last workout finished but you haven't
+   * tapped "Done" yet (nothing of its data is lost; it already persisted),
+   * though it still never interrupts one actually in progress, same as
+   * every other `apply*` above.
+   */
+  forceSession: (sessionId: string) => void;
   /** Switches today's session to/from a light day (§6.6) — only while it hasn't started. */
   toggleLightDay: () => void;
   /** The server's check-in-reported pain regions for today (S-018). Applied only before you start. */
@@ -268,6 +276,11 @@ export const useStrengthStore = create<StrengthAppState>((set, get) => {
           painSwaps: painAdaptedSessionPlan(state.programme, sessionId, state.isLightDay, state.painRegions).swaps,
         };
       }),
+
+    forceSession: (sessionId) => {
+      if (get().status === "completed") get().startNewWorkout();
+      get().chooseSession(sessionId);
+    },
 
     toggleLightDay: () =>
       set((state) => {
