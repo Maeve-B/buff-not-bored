@@ -1,4 +1,4 @@
-import { EXERCISES, programmeUniverse, STEP_IDS, type NeedsAnswers } from "@buff-not-bored/domain";
+import { EXERCISES, profileAnswersOnly, programmeUniverse, STEP_IDS } from "@buff-not-bored/domain";
 import { SetupConversation } from "@/components/setup/SetupConversation";
 import { StartScreen } from "@/components/setup/StartScreen";
 import { loadSetupState, resumeConversation } from "@/lib/actions/needs-conversation";
@@ -41,7 +41,9 @@ export default async function BuildNewProgrammePage() {
     return <SetupConversation initialDraft={{ ...draft, paused: false }} exercises={exercises} universe={universe} />;
   }
   if (profile) {
-    const seeded: NeedsAnswers = { ...profile };
+    // Only your fitness-profile answers are carried in — goal is a fresh choice
+    // every time, never shown as already picked from your last programme.
+    const seeded = profileAnswersOnly(profile);
     return <SetupConversation initialDraft={{ answers: seeded, stepId: "goal", answered: [], paused: false }} exercises={exercises} universe={universe} />;
   }
   return <StartScreen exercises={exercises} backHref="/" />;

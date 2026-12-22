@@ -1,4 +1,4 @@
-import { EXERCISES, programmeUniverse, type NeedsConversationDraft, type NeedsProfile } from "@buff-not-bored/domain";
+import { EXERCISES, PROFILE_STEP_IDS, programmeUniverse, type NeedsConversationDraft, type NeedsProfile, type StepId } from "@buff-not-bored/domain";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -74,13 +74,13 @@ describe("The setup conversation on Home (S-015)", () => {
     render(<SetupConversation initialDraft={undefined} exercises={exercises} />);
 
     await tap(user, "Get stronger");
-    expect(screen.getByText("Goal")).toBeInTheDocument(); // the answered question, shown above the new one
+    expect(screen.getByText(/What's your main goal right now\?/)).toBeInTheDocument(); // the asked question, shown above the new one
     expect(screen.getByText("Get stronger")).toBeInTheDocument();
     expect(screen.getByText(/How long have you been training regularly\?/)).toBeInTheDocument();
 
     await tap(user, "A year or more");
-    expect(screen.getByText("Goal")).toBeInTheDocument(); // still there
-    expect(screen.getByText("Training for")).toBeInTheDocument();
+    expect(screen.getByText(/What's your main goal right now\?/)).toBeInTheDocument(); // still there
+    expect(screen.getByText(/How long have you been training regularly\?/)).toBeInTheDocument();
     expect(screen.getByText("A year or more")).toBeInTheDocument();
 
     // Tapping an earlier answer's Change jumps straight back to it, without losing the later one.
@@ -237,5 +237,46 @@ describe("Heaviest dumbbell, shown in lb", () => {
     expect(screen.getByRole("spinbutton", { name: /Heaviest dumbbell/ })).toHaveValue(49.5);
     await tap(user, "Done");
     expect(saveConversationDraft).toHaveBeenLastCalledWith(expect.objectContaining({ answers: expect.objectContaining({ heaviestDumbbellKg: 22.5 }) }));
+  });
+});
+
+describe("Typing an answer instead of tapping (2026-12-22, Maeve: 'reuse the input text for the program build')", () => {
+  it("reads one typed message as several answers at once, and moves straight to the next one it still can't answer", async () => {
+    const user = userEvent.setup();
+    render(<SetupConversation initialDraft={undefined} exercises={exercises} />);
+
+    await user.type(screen.getByRole("textbox", { name: "Or say it your way" }), "I want to get stronger, 3 days a week, dumbbells");
+    await user.click(screen.getByRole("button", { name: "Tell me" }));
+
+    // Goal is answered and shown above, same as tapping a chip would — training duration isn't
+    // something free text ever guesses, so that's where it stops.
+    expect(screen.getByText(/What's your main goal right now\?/)).toBeInTheDocument();
+    expect(screen.getByText("Get stronger")).toBeInTheDocument();
+    expect(screen.getByText(/How long have you been training regularly\?/)).toBeInTheDocument();
+    expect(saveConversationDraft).toHaveBeenLastCalledWith(
+      expect.objectContaining({ stepId: "trainingDuration", answered: ["goal"], answers: expect.objectContaining({ goal: "strength", daysPerWeek: 3, equipment: ["dumbbells"] }) }),
+    );
+
+    // The days a week and equipment it also understood show up pre-filled once you reach them.
+    await tap(user, "A year or more");
+    await tap(user, /^Free weights/);
+    await tap(user, "Confident");
+    await tap(user, "Carry on");
+    expect(screen.getByRole("checkbox", { name: "Dumbbells" })).toBeChecked();
+  });
+
+  it("never reads a programme answer out of free text on a profile-only run (2026-12-22, /code-review)", async () => {
+    const user = userEvent.setup();
+    const universe: readonly StepId[] = [...PROFILE_STEP_IDS, "summary"];
+    const draft: NeedsConversationDraft = { answers: {}, stepId: "equipment", answered: [], paused: false };
+    render(<SetupConversation initialDraft={draft} exercises={exercises} universe={universe} persistDraft={false} />);
+
+    // "dumbbells" is a fitness-profile answer this screen does ask; "3 days a week" is a
+    // programme answer it never does — only the first should take.
+    await user.type(screen.getByRole("textbox", { name: "Or say it your way" }), "dumbbells, 3 days a week");
+    await user.click(screen.getByRole("button", { name: "Tell me" }));
+
+    expect(screen.getByText("Dumbbells")).toBeInTheDocument(); // the in-universe answer took, shown above
+    expect(screen.queryByText(/days a week/i)).not.toBeInTheDocument(); // never asked, never shown, never saved
   });
 });

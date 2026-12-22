@@ -1,4 +1,4 @@
-import { EXERCISES, PROFILE_STEP_IDS, type NeedsAnswers, type StepId } from "@buff-not-bored/domain";
+import { EXERCISES, PROFILE_STEP_IDS, profileAnswersOnly, type StepId } from "@buff-not-bored/domain";
 import { SetupConversation } from "@/components/setup/SetupConversation";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { loadNeedsProfile } from "@/lib/actions/needs-profile";
@@ -27,7 +27,10 @@ export default async function NeedsPage() {
     );
   }
 
-  const seeded: NeedsAnswers = { ...profile };
+  // Only your fitness-profile fields — never goal, emphasis, days or session
+  // length, so this screen can't ever revert a programme change made elsewhere
+  // while it was open (2026-12-22, /code-review).
+  const seeded = profileAnswersOnly(profile);
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title="Your fitness profile" subtitle="What your programme will be built around" />
@@ -36,6 +39,7 @@ export default async function NeedsPage() {
         exercises={exercises}
         universe={PROFILE_UNIVERSE}
         persistDraft={false}
+        startAtReview
         savedScreen={{
           message: "Saved to your fitness profile.",
           note: "Your current programme stays as it is — this doesn't rebuild it.",

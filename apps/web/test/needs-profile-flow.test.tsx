@@ -45,52 +45,40 @@ describe("Your fitness profile in Settings (2026-12-22, replaces 'Your training 
     expect(screen.getByText("You haven't set this up yet — start from Home.")).toBeInTheDocument();
   });
 
-  it("walks through only the fitness-profile questions, starting from your saved answers, and never the programme ones", async () => {
+  it("opens already on your saved answers, each editable on its own, not a step-by-step walk (2026-12-22, Maeve: 'should open on the saved answers, each editable on its own')", async () => {
     vi.mocked(loadNeedsProfile).mockResolvedValue(savedProfile);
     const user = userEvent.setup();
     render(await NeedsPage());
 
-    // Starts on the first profile question, not the goal (a programme question).
-    expect(screen.getByText(/How long have you been training regularly\?/)).toBeInTheDocument();
+    // Every fitness-profile answer already shows, with its own Change — no "Question 1 of 9" walk.
+    expect(screen.queryByText(/Question \d+ of \d+/)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Not now" })).not.toBeInTheDocument(); // a short, one-sitting edit
+    expect(screen.getByText("2 to 12 months")).toBeInTheDocument();
+    expect(screen.getByText("Dumbbells, Bench")).toBeInTheDocument();
+    expect(screen.getByText("Knee")).toBeInTheDocument();
+    // Never the programme questions — those aren't part of the fitness profile.
+    expect(screen.queryByText(/What's your main goal right now\?/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/days a week/i)).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "2 to 12 months" }));
-    await user.click(screen.getByRole("button", { name: /^Free weights/ }));
-    await user.click(screen.getByRole("button", { name: "Not confident yet" }));
-    await user.click(screen.getByRole("button", { name: "Carry on" }));
-    // Equipment next, not emphasis or days a week — those belong to building a programme.
-    expect(screen.getByText(/What equipment do you have\?/)).toBeInTheDocument();
-    expect(screen.getByRole("checkbox", { name: "Dumbbells" })).toBeChecked(); // your saved answer, already ticked
-    expect(screen.getByRole("checkbox", { name: "Bench" })).toBeChecked();
-
-    await user.click(screen.getByRole("button", { name: "Done" }));
-    await user.click(screen.getByRole("button", { name: "Skip" })); // heaviest dumbbell
-    expect(screen.getByRole("checkbox", { name: "Knee" })).toBeChecked(); // your saved answer, already ticked
-    await user.click(screen.getByRole("button", { name: "Done" }));
-    await user.type(screen.getByRole("textbox", { name: "Note" }), "Goes easy on it");
-    await user.click(screen.getByRole("button", { name: "Done" }));
-    await user.click(screen.getByRole("button", { name: "Skip" })); // avoid
-    await user.click(screen.getByRole("button", { name: "Skip" })); // favourites
-    await user.click(screen.getByRole("button", { name: "Skip" })); // likes and dislikes
-
-    expect(screen.getByText(/Here's what I've got/)).toBeInTheDocument();
-    expect(screen.queryByText("Goal")).not.toBeInTheDocument(); // not part of the fitness profile
+    // Changing one answer only reopens that question, inline.
+    await user.click(screen.getAllByRole("button", { name: "Change" })[0]!);
+    expect(screen.getByText(/How long have you been training regularly\?/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "A year or more" }));
+    expect(screen.getByText("A year or more")).toBeInTheDocument(); // back on the review list, updated
 
     await user.click(screen.getByRole("button", { name: "Save" }));
+    // Only ever the fitness-profile answers — never your current programme's goal, emphasis, days
+    // or session length, so a programme change made elsewhere (another tab) can't be reverted by
+    // this screen; finishConversation itself fills those back in fresh from the live saved profile.
     expect(finishConversation).toHaveBeenCalledWith(
       expect.objectContaining({
-        // the programme answers you already had carry through unchanged
-        goal: "hypertrophy",
-        emphasis: "pull_up",
-        daysPerWeek: 2,
-        sessionMinutes: 45,
-        // the fitness-profile answers you just gave
-        trainingDuration: "2_to_12_months",
+        trainingDuration: "over_a_year",
         equipment: ["dumbbells", "bench"],
         limitations: ["knee"],
-        limitationNote: "Goes easy on it",
       }),
     );
+    expect(finishConversation).toHaveBeenCalledWith(expect.not.objectContaining({ goal: expect.anything() }));
+    expect(finishConversation).toHaveBeenCalledWith(expect.not.objectContaining({ daysPerWeek: expect.anything() }));
     expect(await screen.findByText("Saved to your fitness profile.")).toBeInTheDocument();
     expect(screen.getByText("Your current programme stays as it is — this doesn't rebuild it.")).toBeInTheDocument();
   });

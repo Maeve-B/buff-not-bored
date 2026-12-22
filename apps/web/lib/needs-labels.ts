@@ -1,15 +1,6 @@
 /** Plain-language labels for the needs form (S-008). Presentation only. */
 
-import type {
-  Emphasis,
-  GymEquipment,
-  JointStressTag,
-  NeedsGoal,
-  TechniqueConfidence,
-  TrainingDuration,
-  TrainingKind,
-  TrainingStatus,
-} from "@buff-not-bored/domain";
+import type { Emphasis, GymEquipment, JointStressTag, NeedsGoal, TechniqueConfidence, TrainingDuration, TrainingKind } from "@buff-not-bored/domain";
 
 export const GOAL_LABELS: Record<NeedsGoal, string> = {
   strength: "Get stronger",
@@ -36,8 +27,6 @@ export const TECHNIQUE_LABELS: Record<TechniqueConfidence, string> = {
   some: "Fairly confident",
   confident: "Confident",
 };
-
-export const STATUS_LABELS: Record<TrainingStatus, string> = { beginner: "Beginner", intermediate: "Intermediate", advanced: "Advanced" };
 
 export const EQUIPMENT_LABELS: Record<GymEquipment, string> = {
   barbell: "Barbell",

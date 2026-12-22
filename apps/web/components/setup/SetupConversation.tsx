@@ -21,7 +21,9 @@ import {
   MAX_DAYS_PER_WEEK,
   MIN_DAYS_PER_WEEK,
   NEEDS_GOALS,
+  nextStepId,
   parseDisplayedWeight,
+  parseFreeTextSetup,
   previousStepId,
   questionProgress,
   SESSION_MINUTE_CHOICES,
@@ -36,6 +38,7 @@ import {
   type NeedsConversationDraft,
   type NeedsProfileIssue,
   type StepId,
+  type StepKind,
   type TrainingStatus,
   type Weekday,
 } from "@buff-not-bored/domain";
@@ -60,6 +63,9 @@ import { Card } from "../ui/Card";
 type Exercises = { id: string; name: string }[];
 
 const DAY_CHOICES = Array.from({ length: MAX_DAYS_PER_WEEK - MIN_DAYS_PER_WEEK + 1 }, (_, i) => MIN_DAYS_PER_WEEK + i);
+
+/** Step kinds where typing free text adds anything over the options already on screen — not the result/summary screens, and not the ones that are already a text box. */
+const FREE_TEXT_STEP_KINDS = new Set<StepKind>(["single", "multi", "days", "number", "exercises"]);
 
 /** The options for each single-choice question, as [value, label]. */
 function singleOptions(id: StepId): [string | number, string][] {
@@ -122,6 +128,11 @@ function describeAnswer(id: StepId, answers: NeedsAnswers, exercises: Exercises,
   }
 }
 
+/** The question as asked, for the transcript and the active card alike. */
+function questionText(id: StepId, answers: NeedsAnswers): string {
+  return id === "experience" ? experienceMessage(answers) : STEP_QUESTIONS[id];
+}
+
 function toggle<T>(list: T[] = [], item: T): T[] {
   return list.includes(item) ? list.filter((x) => x !== item) : [...list, item];
 }
@@ -145,6 +156,7 @@ export function SetupConversation({
   universe = STEP_IDS,
   persistDraft = true,
   savedScreen = ONBOARDING_SAVED_SCREEN,
+  startAtReview = false,
 }: {
   initialDraft: NeedsConversationDraft | undefined;
   exercises: Exercises;
@@ -153,14 +165,23 @@ export function SetupConversation({
   /** Whether this run keeps its place between visits ("Not now" / resuming). Off for a short, one-sitting edit. */
   persistDraft?: boolean;
   savedScreen?: SavedScreenCopy;
+  /**
+   * Opens already on the review list, every answer in `universe` shown and
+   * editable straight away, instead of stepping through them one by one
+   * (Maeve, 2026-12-22: Settings' "Your fitness profile" "should open on the
+   * saved answers, each editable on its own", not restart at question one).
+   * For editing already-confirmed answers, not for a fresh run.
+   */
+  startAtReview?: boolean;
 }) {
   const router = useRouter();
   const unit = useWeightUnit();
   const exerciseIds = useMemo(() => new Set(exercises.map((e) => e.id)), [exercises]);
+  const reviewStepIds = useMemo(() => universe.filter((id) => conversationStep(id).field !== undefined), [universe]);
 
   const [answers, setAnswers] = useState<NeedsAnswers>(initialDraft?.answers ?? {});
-  const [stepId, setStepId] = useState<StepId>(initialDraft?.stepId ?? universe[0]!);
-  const [answered, setAnswered] = useState<StepId[]>(initialDraft?.answered ?? []);
+  const [stepId, setStepId] = useState<StepId>(startAtReview ? "summary" : (initialDraft?.stepId ?? universe[0]!));
+  const [answered, setAnswered] = useState<StepId[]>(startAtReview ? [...reviewStepIds, "summary"] : (initialDraft?.answered ?? []));
   const [issues, setIssues] = useState<NeedsProfileIssue[]>([]);
   const [saveNote, setSaveNote] = useState<string | undefined>(undefined);
   const [finishing, setFinishing] = useState(false);
@@ -171,6 +192,7 @@ export function SetupConversation({
   // forward step that crosses it, in moveOn, so Back or a summary "Change"
   // landing back on the same step never re-shows it.
   const [justFinishedProfile, setJustFinishedProfile] = useState(false);
+  const [freeText, setFreeText] = useState("");
 
   const step = conversationStep(stepId);
   const progress = questionProgress(stepId, answers, universe);
@@ -186,6 +208,7 @@ export function SetupConversation({
   // summary scrolled down doesn't leave a short screen after it out of view.
   useEffect(() => {
     window.scrollTo(0, 0);
+    setFreeText("");
   }, [stepId, done]);
 
   // Place-saves run one after another, so an older one can never land after a newer one (or after Save).
@@ -225,6 +248,60 @@ export function SetupConversation({
     }
     setStepId(target);
     keepPlace({ answers: next, stepId: target, answered: nowAnswered, paused: false });
+  }
+
+  /**
+   * Typed free text (Maeve, 2026-12-22: "reuse the input text for the
+   * program build" — treat it like a chat), read by the same parser as the
+   * Start screen's "Or say it your way", no outside AI. One message can
+   * answer several questions at once; it walks forward from here, marking
+   * each question free text just filled as answered, and stops at the
+   * first one it still can't answer — nothing is skipped silently, since
+   * every filled question still shows above, with its own Change.
+   */
+  function applyFreeText() {
+    const text = freeText.trim();
+    if (text.length === 0) return;
+    const result = parseFreeTextSetup(text, exercises);
+    // Only ever a field this run actually asks — never, say, a day count free
+    // text happened to mention leaking into a profile-only edit that has no
+    // business touching your programme's days a week.
+    const inUniverse = new Set(universe.map((id) => conversationStep(id).field).filter((field): field is keyof NeedsAnswers => field !== undefined));
+    const understood = Object.fromEntries(Object.entries(result.answers).filter(([field]) => inUniverse.has(field as keyof NeedsAnswers))) as NeedsAnswers;
+    if (Object.keys(understood).length === 0) return;
+    const merged: NeedsAnswers = { ...answers, ...understood };
+
+    function hasValue(id: StepId): boolean {
+      const field = conversationStep(id).field;
+      if (!field) return false;
+      const value = (merged as Record<string, unknown>)[field];
+      return value !== undefined && !(Array.isArray(value) && value.length === 0);
+    }
+
+    let cursor: StepId = stepId;
+    let nowAnswered = answered;
+    while (hasValue(cursor)) {
+      if (!nowAnswered.includes(cursor)) nowAnswered = [...nowAnswered, cursor];
+      const next = nextStepId(cursor, merged, universe);
+      if (next === cursor) break;
+      cursor = next;
+    }
+    if (cursor === "summary" && !nowAnswered.includes("summary")) nowAnswered = [...nowAnswered, "summary"];
+
+    const crossingIntoProgramme = conversationStep(stepId).section === "profile" && conversationStep(cursor).section === "programme";
+    if (crossingIntoProgramme && !shownProfileDone.current) {
+      shownProfileDone.current = true;
+      setJustFinishedProfile(true);
+    } else if (cursor !== stepId) {
+      setJustFinishedProfile(false);
+    }
+
+    setAnswers(merged);
+    setAnswered(nowAnswered);
+    setStepId(cursor);
+    setFreeText("");
+    setIssues([]);
+    keepPlace({ answers: merged, stepId: cursor, answered: nowAnswered, paused: false });
   }
 
   function goBack() {
@@ -292,23 +369,17 @@ export function SetupConversation({
         )}
       </div>
 
-      {transcript.length > 0 && (
-        <Card className="p-4">
-          <ul className="flex flex-col divide-y divide-slate-100">
-            {transcript.map((s) => (
-              <li key={s.id} className="flex items-start justify-between gap-3 py-2 text-sm">
-                <span>
-                  <span className="block text-xs text-slate-500">{STEP_NAMES[s.id]}</span>
-                  <span className="text-slate-900">{describeAnswer(s.id, answers, exercises, unit)}</span>
-                </span>
-                <button type="button" onClick={() => change(s.id)} className="shrink-0 text-xs font-semibold underline underline-offset-2">
-                  Change
-                </button>
-              </li>
-            ))}
-          </ul>
+      {transcript.map((s) => (
+        <Card key={s.id} className="p-4">
+          <p className="text-sm font-semibold text-slate-900">{questionText(s.id, answers)}</p>
+          <div className="mt-2 flex items-start justify-between gap-3">
+            <p className="text-sm text-slate-700">{describeAnswer(s.id, answers, exercises, unit)}</p>
+            <button type="button" onClick={() => change(s.id)} className="shrink-0 text-xs font-semibold underline underline-offset-2">
+              Change
+            </button>
+          </div>
         </Card>
-      )}
+      ))}
 
       {justFinishedProfile && (
         <p className="rounded-lg bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-700">
@@ -317,9 +388,7 @@ export function SetupConversation({
       )}
 
       <Card className="p-5">
-        <p className="text-lg font-bold text-slate-900">
-          {stepId === "experience" ? experienceMessage(answers) : STEP_QUESTIONS[stepId]}
-        </p>
+        <p className="text-lg font-bold text-slate-900">{questionText(stepId, answers)}</p>
 
         <div className="mt-4">
           <StepInput
@@ -333,6 +402,25 @@ export function SetupConversation({
             optional={step.optional}
           />
         </div>
+
+        {FREE_TEXT_STEP_KINDS.has(step.kind) && (
+          <div className="mt-4 border-t border-slate-100 pt-4">
+            <label htmlFor="setup-free-text" className="text-xs font-semibold text-slate-500">
+              Or say it your way
+            </label>
+            <textarea
+              id="setup-free-text"
+              value={freeText}
+              onChange={(e) => setFreeText(e.target.value)}
+              rows={2}
+              className="mt-1 w-full rounded-lg border border-slate-200 p-2 text-sm"
+              placeholder="Three days a week, dumbbells, absolutely no burpees"
+            />
+            <Button className="mt-2" onClick={applyFreeText} disabled={freeText.trim().length === 0}>
+              Tell me
+            </Button>
+          </div>
+        )}
 
         {issues.map((issue) => {
           const target = stepForField(issue.field);

@@ -197,6 +197,22 @@ export function programmeUniverse(savedProfile: NeedsProfile): StepId[] {
   return ["goal", ...missingProfileStepIds(savedProfile), ...PROGRAMME_STEP_IDS.filter((id) => id !== "goal")];
 }
 
+/**
+ * Just the fitness-profile fields of a saved profile, as answers to seed a
+ * "build a new programme" run with — never goal, emphasis, days or session
+ * length, which are decided fresh every time (2026-12-22, Maeve: "building a
+ * program has different questions to the fitness profile"). Nothing here
+ * should ever show as already chosen on the goal question.
+ */
+export function profileAnswersOnly(savedProfile: NeedsProfile): NeedsAnswers {
+  const answers: NeedsAnswers = {};
+  for (const id of PROFILE_STEP_IDS) {
+    const field = STEPS[id].field;
+    if (field) (answers as Record<string, unknown>)[field] = (savedProfile as NeedsAnswers)[field];
+  }
+  return answers;
+}
+
 /** The answers after skipping an optional question. */
 export function skipStep(id: StepId, answers: NeedsAnswers): NeedsAnswers {
   if (!STEPS[id].optional) throw new Error(`"${id}" can't be skipped.`);
