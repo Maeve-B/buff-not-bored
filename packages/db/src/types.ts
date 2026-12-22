@@ -53,6 +53,8 @@ export interface LoggedWorkoutInput {
   scheduledWorkoutId?: string;
   /** §9.4/§6.6 — absent (Circuit) is the same as false: never a light day. */
   isLightDay?: boolean;
+  /** How long the session took, start to finish, in ms — absent for a workout not yet completed. */
+  durationMs?: number;
   exercises: LoggedWorkoutExerciseInput[];
 }
 
@@ -71,13 +73,24 @@ export interface LoggedWorkoutRecord extends Omit<LoggedWorkoutInput, "exercises
   exercises: LoggedWorkoutExerciseRecord[];
 }
 
-/** Lightweight projection for list views — no per-set detail, matching apps/web's HistoryEntry pattern of a display-only shape. */
+/**
+ * Projection for list views (the History screen) — set-level detail is
+ * reduced to the same counts/stats `apps/web`'s own HistoryEntry already
+ * shows for a just-finished session (lib/types.ts), rather than the full
+ * per-set shape `LoggedWorkoutRecord` carries.
+ */
 export interface LoggedWorkoutSummary {
   id: string;
   workoutType: WorkoutType;
   name: string;
   status: WorkoutStatus;
   dateIso: string;
+  /** Absent for a workout saved before this column existed, and for one never completed. */
+  durationMs?: number;
+  totalSets: number;
+  setsCompleted: number;
+  /** The heaviest weight actually logged on a completed set, kg — absent if nothing weighted was completed. */
+  topWeightKg?: number;
 }
 
 /**

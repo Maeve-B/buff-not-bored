@@ -20,7 +20,7 @@
 - Screens: History
 - Design-first: no (not on the design-first list). Working skeleton only, least effort of tonight's slices.
 - Depends on: nothing
-- Notes: possible overlap with Progress, left unresolved per Maeve (minimal effort for now). Data capture unaffected. Logging still records sessions, programmes, and exercises done, skipped and swapped. The Progress half of R-01 item 8 is unchanged. History previously only showed this tab's own just-finished sessions (lost on reload) — now reads back from the database too; duration/sets-completed for a database-only entry is left for a follow-up (would need two extra schema columns).
+- Notes: possible overlap with Progress, left unresolved per Maeve (minimal effort for now). Data capture unaffected. Logging still records sessions, programmes, and exercises done, skipped and swapped. The Progress half of R-01 item 8 is unchanged. History previously only showed this tab's own just-finished sessions (lost on reload) — now reads back from the database too. Follow-up (PR #34, D-031, 2026-12-22, Maeve: "keep every workout's duration and sets. And weight, that's important"): a past session read back from the database now shows its duration, sets done and heaviest weight too — none of it was ever lost, it just wasn't read back for a workout outside this tab.
 - Done when: a plain, working History screen lists past sessions. ✅ — review pack: reviews/history-screen/REVIEW.md
 
 ## Now (epic R-00 · Phase 0 — Clean-up)
@@ -214,7 +214,6 @@ _Spec §5.1, §5.2, §6.6, §12 Phase 1 items 9, 10 and 13; decision 9 (D-018). 
 - "Today" (check-ins, the rotation's dates) comes from the clock of the computer running the app. That's right while it runs on Maeve's Mac; a hosted server would need the phone's date and time zone (S-016 review).
 - Saving on the exercise page used to fail for an exercise never done in a workout (no database row yet). Fixed in S-003; first-use weight saves get the same fix.
 - Light day (S-017): a few exercises list more than one light alternative (Back Squat, Deadlift, DB Bench Press, Overhead Press) — the first one listed isn't always the shape that fits the slot (reps vs. timed). Fixed in S-017 to check the whole ranked list, not just the first entry.
-- History (S-007): a session read back from the database shows name, type and date only — not duration or sets completed, which aren't stored on `workouts` yet (two extra columns; a schema change, needs Maeve's OK). A session just finished in the current tab still shows the richer detail until reload.
 
 ## Done
 - PR #1 · Architecture proposal and Phase 1–2 domain engine (v1 rules)
@@ -238,3 +237,4 @@ _Spec §5.1, §5.2, §6.6, §12 Phase 1 items 9, 10 and 13; decision 9 (D-018). 
 - PR #19 · S-009 Library additions for the generator (`feature/library-expansion`)
 - PR #31 · S-018 Adapting from your check-in (`feature/adapt-from-checkin`)
 - PR #32 · S-007 History screen reads sessions back from the database (`feature/history-screen`)
+- PR #34 · chore: keep workout duration, sets and weight in history (`chore/history-duration-sets`)

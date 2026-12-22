@@ -2,32 +2,42 @@
 
 import type { LoggedWorkoutSummary } from "@buff-not-bored/db";
 import { WORKOUT_TYPE_LABELS } from "@buff-not-bored/domain";
-import { compareDateIsoDescending, formatDate, formatDurationMinutes } from "@/lib/format";
+import { compareDateIsoDescending, formatDate, formatDurationMinutes, formatWeight } from "@/lib/format";
 import { useAppStore } from "@/lib/store";
 import { toHistoryEntry as toCircuitHistoryEntry } from "@/lib/workout-service";
 import { useStrengthStore } from "@/lib/strength-store";
 import { toHistoryEntry as toStrengthHistoryEntry } from "@/lib/strength-service";
 import type { HistoryEntry } from "@/lib/types";
+import { useWeightUnit } from "@/lib/weight-unit";
 import { Badge } from "./ui/Badge";
 import { Card } from "./ui/Card";
 import { EmptyState } from "./ui/EmptyState";
 
 function toPersistedHistoryEntry(summary: LoggedWorkoutSummary): HistoryEntry {
-  return { id: summary.id, dateIso: summary.dateIso, workoutName: summary.name, workoutType: summary.workoutType };
+  const unit = summary.workoutType === "circuit" ? "exercises" : "sets";
+  return {
+    id: summary.id,
+    dateIso: summary.dateIso,
+    workoutName: summary.name,
+    workoutType: summary.workoutType,
+    durationMs: summary.durationMs,
+    completedLabel: `${summary.setsCompleted}/${summary.totalSets} ${unit}`,
+    topWeightKg: summary.topWeightKg,
+  };
 }
 
 /**
  * Every completed session, oldest-tab-first merged with what the database
- * has (S-007, §5.8): this tab's own just-finished workouts (richer —
- * duration and sets completed, from each workout type's own store) plus
- * everything else read back from the database, so history survives a
- * reload or a different device. `persisted` wins on nothing — a session
- * already in this tab's own store is shown with its richer local detail,
- * never duplicated.
+ * has (S-007, §5.8): this tab's own just-finished workouts plus everything
+ * else read back from the database, so history (including duration, sets
+ * done and the heaviest weight logged) survives a reload or a different
+ * device. `persisted` wins on nothing — a session already in this tab's
+ * own store is shown from its own local detail, never duplicated.
  */
 export function HistoryList({ persisted }: { persisted: LoggedWorkoutSummary[] }) {
   const circuitHistory = useAppStore((s) => s.history);
   const strengthHistory = useStrengthStore((s) => s.history);
+  const unit = useWeightUnit();
 
   const local = [...circuitHistory.map(toCircuitHistoryEntry), ...strengthHistory.map(toStrengthHistoryEntry)];
   const localIds = new Set(local.map((entry) => entry.id));
@@ -50,12 +60,11 @@ export function HistoryList({ persisted }: { persisted: LoggedWorkoutSummary[] }
             </div>
             <p className="text-xs text-slate-500">{formatDate(entry.dateIso)}</p>
           </div>
-          {entry.durationMs !== undefined && entry.completedLabel !== undefined && (
-            <div className="text-right">
-              <p className="text-sm font-semibold text-slate-700">{formatDurationMinutes(entry.durationMs)}</p>
-              <p className="text-xs text-slate-500">{entry.completedLabel}</p>
-            </div>
-          )}
+          <div className="text-right">
+            {entry.durationMs !== undefined && <p className="text-sm font-semibold text-slate-700">{formatDurationMinutes(entry.durationMs)}</p>}
+            {entry.completedLabel !== undefined && <p className="text-xs text-slate-500">{entry.completedLabel}</p>}
+            {entry.topWeightKg !== undefined && <p className="text-xs text-slate-500">Top set {formatWeight(entry.topWeightKg, unit)}</p>}
+          </div>
         </Card>
       ))}
     </div>

@@ -52,6 +52,8 @@ export interface HistoryEntry {
   durationMs?: number;
   /** e.g. "22/25 exercises" or "18/24 sets" — unit differs by type, so it's pre-formatted here. Absent for the same reason as `durationMs`. */
   completedLabel?: string;
+  /** The heaviest weight actually logged on a completed set, kg — absent if nothing weighted was completed (e.g. bodyweight-only). */
+  topWeightKg?: number;
 }
 
 /** Result of persisting a workout snapshot (lib/actions/save-workout.ts) — a typed outcome, never a silent success on failure. */
@@ -85,6 +87,8 @@ export interface CircuitWorkoutSnapshot {
   status: WorkoutStatus;
   session: WorkoutSession;
   setLogs: SetLog[];
+  /** Set only on the snapshot that completes the session — same completedAt - startedAt the completion screen shows. */
+  durationMs?: number;
 }
 
 export interface StrengthWorkoutSnapshot {
@@ -97,6 +101,8 @@ export interface StrengthWorkoutSnapshot {
   /** The preset programme and which of its sessions this is — what the rotation reads back (D-011). */
   programmeId?: string;
   scheduledWorkoutId?: string;
+  /** Set only on the snapshot that completes the session — same completedAt - startedAt the completion screen shows. */
+  durationMs?: number;
 }
 
 export type WorkoutSnapshot = CircuitWorkoutSnapshot | StrengthWorkoutSnapshot;
