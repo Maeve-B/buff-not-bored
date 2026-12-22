@@ -35,10 +35,11 @@ import {
   type NeedsConversationDraft,
   type NeedsProfileIssue,
   type StepId,
+  type TrainingStatus,
   type Weekday,
 } from "@buff-not-bored/domain";
 import { useRouter } from "next/navigation";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { finishConversation, saveConversationDraft } from "@/lib/actions/needs-conversation";
 import { STEP_NAMES, STEP_QUESTIONS } from "@/lib/needs-conversation-copy";
 import {
@@ -48,7 +49,6 @@ import {
   GOAL_LABELS,
   KIND_LABELS,
   LIMITATION_LABELS,
-  STATUS_LABELS,
   TECHNIQUE_LABELS,
   WEEKDAY_LABELS,
 } from "@/lib/needs-labels";
@@ -140,6 +140,12 @@ export function SetupConversation({ initialDraft, exercises }: { initialDraft: N
 
   const step = conversationStep(stepId);
   const progress = questionProgress(stepId, answers);
+
+  // Each question (and the final "Saved" screen) starts at the top, so a long
+  // summary scrolled down doesn't leave a short screen after it out of view.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [stepId, done]);
 
   // Place-saves run one after another, so an older one can never land after a newer one (or after Save).
   const saving = useRef<Promise<unknown>>(Promise.resolve());
@@ -297,9 +303,15 @@ export function SetupConversation({ initialDraft, exercises }: { initialDraft: N
   );
 }
 
+const EXPERIENCE_PHRASES: Record<TrainingStatus, string> = {
+  beginner: "a beginner",
+  intermediate: "at an intermediate level",
+  advanced: "advanced",
+};
+
 function experienceMessage(answers: NeedsAnswers): string {
   const level = experienceFrom(answers);
-  return level ? `Thanks! Sounds like you're ${STATUS_LABELS[level].toLowerCase()}.` : "Thanks!";
+  return level ? `Thanks! Sounds like you're ${EXPERIENCE_PHRASES[level]}.` : "Thanks!";
 }
 
 /** The answer controls for one question. Plain skeleton (design-first). */
