@@ -9,5 +9,5 @@ import { StartScreen } from "@/components/setup/StartScreen";
  */
 export default function BuildNewProgrammePage() {
   const exercises = EXERCISES.map((exercise) => ({ id: exercise.id, name: exercise.name }));
-  return <StartScreen exercises={exercises} />;
+  return <StartScreen exercises={exercises} backHref="/" />;
 }

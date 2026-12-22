@@ -16,38 +16,38 @@ beforeEach(() => {
 });
 
 describe("Home's starting screen for a brand new user (S-015)", () => {
-  it("offers the screenshot's goal chips, plus Circuits, and no unsupported days", async () => {
+  it("offers the app's real goals, plus Circuits, and no unsupported days", async () => {
     render(<StartScreen exercises={EXERCISES} />);
     expect(screen.getByText("What would feel good to be good at?")).toBeInTheDocument();
-    for (const label of ["My first pull-up", "Feel stronger", "Ease back in", "Just less bored"]) {
+    for (const label of ["Get stronger", "Build muscle", "General fitness", "Circuits"]) {
       expect(screen.getByRole("button", { name: label })).toBeInTheDocument();
     }
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: "Feel stronger" }));
+    await user.click(screen.getByRole("button", { name: "Get stronger" }));
     expect(screen.getByText("Days a week")).toBeInTheDocument();
     for (const n of ["2", "3", "4"]) expect(screen.getByRole("button", { name: n })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "5" })).not.toBeInTheDocument();
   });
 
-  it("goes straight to Circuit, with no setup and no days picker, when 'Just less bored' is chosen", async () => {
+  it("goes straight to Circuit, with no setup and no days picker, when Circuits is chosen", async () => {
     const user = userEvent.setup();
     render(<StartScreen exercises={EXERCISES} />);
-    await user.click(screen.getByRole("button", { name: "Just less bored" }));
+    await user.click(screen.getByRole("button", { name: "Circuits" }));
     expect(screen.queryByText("Days a week")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Start Circuit" })).toHaveAttribute("href", "/circuit");
   });
 
-  it("carries your goal, emphasis and days into the existing setup, and says more questions follow", async () => {
+  it("carries your goal and days into the existing setup, and says more questions follow", async () => {
     const user = userEvent.setup();
     render(<StartScreen exercises={EXERCISES} />);
-    await user.click(screen.getByRole("button", { name: "My first pull-up" }));
+    await user.click(screen.getByRole("button", { name: "Build muscle" }));
     await user.click(screen.getByRole("button", { name: "3" }));
     const button = screen.getByRole("button", { name: "Build my programme" });
     expect(button).toBeEnabled();
     expect(screen.getByText(/we'll ask a few more quick questions/i)).toBeInTheDocument();
     await user.click(button);
     expect(saveConversationDraft).toHaveBeenCalledWith({
-      answers: { goal: "strength", emphasis: "pull_up", daysPerWeek: 3 },
+      answers: { goal: "hypertrophy", daysPerWeek: 3 },
       stepId: "emphasis",
       answered: ["goal"],
       paused: false,
@@ -55,12 +55,19 @@ describe("Home's starting screen for a brand new user (S-015)", () => {
     expect(refresh).toHaveBeenCalled();
   });
 
-  it("doesn't offer Build my programme until a goal chip is picked, and keeps it disabled until days are too", async () => {
+  it("doesn't offer Build my programme until a goal is picked, and keeps it disabled until days are too", async () => {
     const user = userEvent.setup();
     render(<StartScreen exercises={EXERCISES} />);
     expect(screen.queryByRole("button", { name: "Build my programme" })).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Ease back in" }));
+    await user.click(screen.getByRole("button", { name: "General fitness" }));
     expect(screen.getByRole("button", { name: "Build my programme" })).toBeDisabled();
+  });
+
+  it("shows a back link to Home only when given one (the /programme/new route)", () => {
+    const { rerender } = render(<StartScreen exercises={EXERCISES} />);
+    expect(screen.queryByRole("link", { name: /new programme/i })).not.toBeInTheDocument();
+    rerender(<StartScreen exercises={EXERCISES} backHref="/" />);
+    expect(screen.getByRole("link", { name: /new programme/i })).toHaveAttribute("href", "/");
   });
 
   it("says it your way: shows what it understood, and never starts the conversation without you continuing", async () => {
