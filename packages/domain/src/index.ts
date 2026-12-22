@@ -26,6 +26,7 @@ export { WARMUP_PLAN } from "./data/warmup.js";
 export { COOLDOWN_PLAN } from "./data/cooldown.js";
 export { PROGRAMME_TEMPLATE, PROGRAMME_ALLOCATION } from "./data/programme-template.js";
 export { EIGHT_WEEK_STRENGTH_PROGRAMME, TRAINING_PROGRAMMES } from "./data/training-programme.js";
+export { STANDALONE_CORE_BLAST, STANDALONE_FULL_BODY, STANDALONE_WORKOUTS } from "./data/built-in-workouts.js";
 
 // Validation
 export { exerciseSchema, validateCatalog, CatalogValidationError } from "./validation/exercise.schema.js";

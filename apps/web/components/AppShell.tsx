@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 
 const NAV_ITEMS = [
   { href: "/", label: "Home", icon: "🏠" },
+  { href: "/workouts", label: "Workouts", icon: "🏋️" },
   { href: "/history", label: "History", icon: "🗓️" },
   { href: "/progress", label: "Progress", icon: "📈" },
   { href: "/programmes", label: "Programmes", icon: "📋" },
@@ -13,6 +14,7 @@ const NAV_ITEMS = [
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
 
   return (
     <div className="min-h-dvh bg-slate-50">
@@ -25,7 +27,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 key={item.href}
                 href={item.href}
                 className={`rounded-lg px-3 py-2 text-sm font-medium ${
-                  pathname === item.href ? "bg-accent-50 text-accent-700" : "text-slate-600 hover:bg-slate-100"
+                  isActive(item.href) ? "bg-accent-50 text-accent-700" : "text-slate-600 hover:bg-slate-100"
                 }`}
               >
                 {item.label}
@@ -48,13 +50,13 @@ export function AppShell({ children }: { children: ReactNode }) {
         className="fixed inset-x-0 bottom-0 z-10 border-t border-slate-200 bg-white sm:hidden"
         aria-label="Primary"
       >
-        <div className="mx-auto flex max-w-2xl items-stretch justify-around">
+        <div className="mx-auto flex max-w-2xl items-stretch justify-around px-1">
           {NAV_ITEMS.map((item) => (
             <Link
               key={item.href}
               href={item.href}
-              className={`flex flex-1 flex-col items-center gap-1 py-2.5 text-xs font-medium ${
-                pathname === item.href ? "text-accent-600" : "text-slate-500"
+              className={`flex flex-1 flex-col items-center gap-1 px-1 py-2.5 text-xs font-medium ${
+                isActive(item.href) ? "text-accent-600" : "text-slate-500"
               }`}
             >
               <span className="text-xl leading-none">{item.icon}</span>

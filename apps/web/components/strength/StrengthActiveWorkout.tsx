@@ -2,7 +2,7 @@
 
 import { countCompletedSets, type StrengthExercise, type TargetRange } from "@buff-not-bored/domain";
 import { formatRecommendedRest } from "@/lib/format";
-import { strengthWorkoutName } from "@/lib/strength-service";
+import { strengthStandaloneWorkoutName, strengthWorkoutName } from "@/lib/strength-service";
 import { useStrengthStore } from "@/lib/strength-store";
 import { toStrengthBlocks } from "@/lib/superset-blocks";
 import { SaveStatusNote } from "../SaveStatusNote";
@@ -19,6 +19,7 @@ export function StrengthActiveWorkout() {
   const programme = useStrengthStore((s) => s.programme);
   const session = useStrengthStore((s) => s.session);
   const sessionId = useStrengthStore((s) => s.sessionId);
+  const standalone = useStrengthStore((s) => s.standalone);
   const completeWorkout = useStrengthStore((s) => s.completeWorkout);
   const saveStatus = useStrengthStore((s) => s.saveStatus);
   const saveError = useStrengthStore((s) => s.saveError);
@@ -31,7 +32,9 @@ export function StrengthActiveWorkout() {
     <div className="flex flex-col gap-6 pb-28 sm:pb-10">
       <div className="sticky top-[57px] z-[5] -mx-4 border-b border-slate-200 bg-slate-50/95 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:border-none sm:bg-transparent sm:px-0 sm:py-0">
         <div className="flex items-center justify-between">
-          <h1 className="text-lg font-extrabold text-slate-900">{strengthWorkoutName(programme, sessionId)}</h1>
+          <h1 className="text-lg font-extrabold text-slate-900">
+            {standalone ? strengthStandaloneWorkoutName(programme, sessionId) : strengthWorkoutName(programme, sessionId)}
+          </h1>
           <span className="text-sm font-semibold text-slate-500">
             {completed}/{total} sets logged
           </span>

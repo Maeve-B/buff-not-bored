@@ -26,6 +26,7 @@ export function StrengthOverview({ offerLightDay = false, suggestProfessional = 
   const chooseSession = useStrengthStore((s) => s.chooseSession);
   const toggleLightDay = useStrengthStore((s) => s.toggleLightDay);
   const startWorkout = useStrengthStore((s) => s.startWorkout);
+  const standalone = useStrengthStore((s) => s.standalone);
 
   const plan = strengthSessionPlan(programme, sessionId);
   const totalSets = session.exercises.reduce((sum, se) => sum + se.sets.length, 0);
@@ -34,36 +35,39 @@ export function StrengthOverview({ offerLightDay = false, suggestProfessional = 
   return (
     <div className="flex flex-col gap-4">
       <Card className="p-6 text-center">
-        <p className="text-sm font-semibold uppercase tracking-wide text-accent-600">{programme.name}</p>
-        <h1 className="mt-1 text-3xl font-extrabold text-slate-900">{plan.dayLabel}</h1>
-        <p className="text-lg font-semibold text-slate-700">{plan.focus}</p>
+        {/* Started on its own from the Workouts tab (S-023): no programme name, day, or day picker — it's not part of any rotation. */}
+        {!standalone && <p className="text-sm font-semibold uppercase tracking-wide text-accent-600">{programme.name}</p>}
+        <h1 className="mt-1 text-3xl font-extrabold text-slate-900">{standalone ? plan.focus : plan.dayLabel}</h1>
+        {!standalone && <p className="text-lg font-semibold text-slate-700">{plan.focus}</p>}
         <p className="mt-1 text-slate-500">
           {session.exercises.length} exercises · {totalSets} sets
         </p>
 
-        <div
-          role="group"
-          aria-label="Choose a session"
-          className="mt-4 grid gap-2"
-          style={{ gridTemplateColumns: `repeat(${programme.sessions.length}, minmax(0, 1fr))` }}
-        >
-          {programme.sessions.map((option) => {
-            const selected = option.id === sessionId;
-            return (
-              <button
-                key={option.id}
-                type="button"
-                aria-pressed={selected}
-                onClick={() => chooseSession(option.id)}
-                className={`truncate rounded-lg border px-1 py-2 text-xs font-semibold ${
-                  selected ? "border-accent-600 bg-accent-50 text-accent-700" : "border-slate-200 text-slate-600 active:bg-slate-100"
-                }`}
-              >
-                {option.dayLabel}
-              </button>
-            );
-          })}
-        </div>
+        {!standalone && (
+          <div
+            role="group"
+            aria-label="Choose a session"
+            className="mt-4 grid gap-2"
+            style={{ gridTemplateColumns: `repeat(${programme.sessions.length}, minmax(0, 1fr))` }}
+          >
+            {programme.sessions.map((option) => {
+              const selected = option.id === sessionId;
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => chooseSession(option.id)}
+                  className={`truncate rounded-lg border px-1 py-2 text-xs font-semibold ${
+                    selected ? "border-accent-600 bg-accent-50 text-accent-700" : "border-slate-200 text-slate-600 active:bg-slate-100"
+                  }`}
+                >
+                  {option.dayLabel}
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         {/* Proposed, not designed (§6.6) — a working skeleton only. */}
         {offerLightDay && !isLightDay && (
