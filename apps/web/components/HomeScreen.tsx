@@ -3,11 +3,10 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import type { CheckIn } from "@buff-not-bored/domain";
+import { findPresetSession, presetSessionName, type CheckIn, type PresetProgramme } from "@buff-not-bored/domain";
 import { resumeConversation } from "@/lib/actions/needs-conversation";
 import { describeCheckIn } from "@/lib/check-in-copy";
 import { CheckInConversation } from "./checkin/CheckInConversation";
-import { getTodaysProgrammePlan } from "@/lib/programme-service";
 import { Badge } from "./ui/Badge";
 import { Button } from "./ui/Button";
 import { Card } from "./ui/Card";
@@ -16,11 +15,23 @@ import { Card } from "./ui/Card";
  * `setupPrompt`: you paused the setup conversation (S-015), so Home offers
  * to carry on from where you left off. Proposed, not designed (Home is
  * design-first).
+ *
+ * `programme`/`nextSessionId`: your active programme (Preset 1 until you
+ * accept a generated one, S-012) and the session due next in its rotation
+ * — the same data Strength itself runs on (strength-programme.ts), not the
+ * old seeded "8 Week Strength" sample this screen used to show.
  */
 export function HomeScreen({
+  programme,
+  nextSessionId,
   setupPrompt,
   checkIn,
-}: { setupPrompt?: { number: number; of: number } | "nearly_done"; checkIn?: CheckIn } = {}) {
+}: {
+  programme: PresetProgramme;
+  nextSessionId: string;
+  setupPrompt?: { number: number; of: number } | "nearly_done";
+  checkIn?: CheckIn;
+}) {
   const router = useRouter();
   const [changingCheckIn, setChangingCheckIn] = useState(false);
   const [resuming, setResuming] = useState(false);
@@ -37,10 +48,7 @@ export function HomeScreen({
       setResuming(false);
     }
   }
-  const plan = getTodaysProgrammePlan();
-  const scheduledHref =
-    plan.scheduled?.workoutType === "classic_strength" ? "/strength" : plan.scheduled?.workoutType === "circuit" ? "/circuit" : undefined;
-  const clampedWeek = Math.max(1, Math.min(plan.weekNumber, plan.programme.totalWeeks));
+  const nextSession = findPresetSession(programme, nextSessionId);
 
   return (
     <div className="flex flex-col gap-8">
@@ -73,25 +81,16 @@ export function HomeScreen({
         </Card>
       )}
 
-      {plan.scheduled && scheduledHref ? (
-        <Card className="p-6 text-center">
-          <Badge tone="accent">Your Programme</Badge>
-          <p className="mt-3 text-lg font-bold text-slate-900">
-            Week {plan.weekNumber} · {plan.scheduled.name}
-          </p>
-          <p className="text-sm text-slate-500">{plan.programme.name}</p>
-          <Link href={scheduledHref}>
-            <Button size="lg" className="mt-4 w-full">
-              Start
-            </Button>
-          </Link>
-        </Card>
-      ) : (
-        <Card className="p-6 text-center">
-          <Badge>Your Programme</Badge>
-          <p className="mt-3 text-sm text-slate-500">Nothing scheduled today in {plan.programme.name} — pick a workout type below.</p>
-        </Card>
-      )}
+      <Card className="p-6 text-center">
+        <Badge tone="accent">Your Programme</Badge>
+        <p className="mt-3 text-lg font-bold text-slate-900">{programme.name}</p>
+        {nextSession && <p className="text-sm text-slate-500">Next: {presetSessionName(nextSession)}</p>}
+        <Link href="/strength">
+          <Button size="lg" className="mt-4 w-full">
+            Start
+          </Button>
+        </Link>
+      </Card>
 
       <div className="flex items-center gap-3 text-xs font-semibold uppercase tracking-wide text-slate-400">
         <div className="h-px flex-1 bg-slate-200" />
@@ -124,10 +123,8 @@ export function HomeScreen({
         <Link href="/programmes">
           <Card className="flex items-center justify-between p-4 transition-colors hover:border-accent-300">
             <div>
-              <p className="font-bold text-slate-900">{plan.programme.name}</p>
-              <p className="text-sm text-slate-500">
-                Week {clampedWeek} of {plan.programme.totalWeeks}
-              </p>
+              <p className="font-bold text-slate-900">{programme.name}</p>
+              <p className="text-sm text-slate-500">See all your programmes</p>
             </div>
             <span aria-hidden className="text-slate-400">
               ›

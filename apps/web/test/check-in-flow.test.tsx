@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { PRESET_PROGRAMME_1 } from "@buff-not-bored/domain";
 import { CheckInConversation } from "@/components/checkin/CheckInConversation";
 import { HomeScreen } from "@/components/HomeScreen";
 import { saveTodayCheckIn, skipTodayCheckIn } from "@/lib/actions/check-in";
@@ -98,7 +99,11 @@ describe("Home after checking in (S-016)", () => {
   it("shows how you checked in, and lets you change it", async () => {
     const user = userEvent.setup();
     render(
-      <HomeScreen checkIn={{ dateIso: "2026-10-29", skipped: false, sleep: "ok", energy: "high", soreness: "some", painRegions: ["lower_back"] }} />,
+      <HomeScreen
+        programme={PRESET_PROGRAMME_1}
+        nextSessionId={PRESET_PROGRAMME_1.sessions[0]!.id}
+        checkIn={{ dateIso: "2026-10-29", skipped: false, sleep: "ok", energy: "high", soreness: "some", painRegions: ["lower_back"] }}
+      />,
     );
     expect(screen.getByText(/Checked in today · slept OK, energy high, a bit sore, pain: lower back/)).toBeInTheDocument();
     await tap(user, "Change");
@@ -107,7 +112,13 @@ describe("Home after checking in (S-016)", () => {
   });
 
   it("offers a check-in if you skipped today", () => {
-    render(<HomeScreen checkIn={{ dateIso: "2026-10-29", skipped: true, painRegions: [] }} />);
+    render(
+      <HomeScreen
+        programme={PRESET_PROGRAMME_1}
+        nextSessionId={PRESET_PROGRAMME_1.sessions[0]!.id}
+        checkIn={{ dateIso: "2026-10-29", skipped: true, painRegions: [] }}
+      />,
+    );
     expect(screen.getByText(/No check-in today/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Check in" })).toBeInTheDocument();
   });

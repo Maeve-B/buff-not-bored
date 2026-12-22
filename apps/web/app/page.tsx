@@ -1,9 +1,11 @@
 import { EXERCISES, resumePoint } from "@buff-not-bored/domain";
 import { HomeScreen } from "@/components/HomeScreen";
 import { SetupConversation } from "@/components/setup/SetupConversation";
+import { StartScreen } from "@/components/setup/StartScreen";
 import { CheckInConversation } from "@/components/checkin/CheckInConversation";
 import { loadTodayCheckIn, localTodayIso } from "@/lib/actions/check-in";
 import { loadSetupState } from "@/lib/actions/needs-conversation";
+import { loadActiveProgramme, loadNextStrengthSessionId } from "@/lib/actions/strength-programme";
 
 // Whether you've set up your training needs is read on every visit.
 export const dynamic = "force-dynamic";
@@ -22,16 +24,33 @@ function localDate(iso: string): string {
 }
 
 export default async function HomePage() {
-  const [{ hasProfile, confirmedAt, draft }, checkIn, today] = await Promise.all([loadSetupState(), loadTodayCheckIn(), localTodayIso()]);
-  if (!hasProfile && !draft?.paused) {
-    const exercises = EXERCISES.map((exercise) => ({ id: exercise.id, name: exercise.name }));
-    return <SetupConversation initialDraft={draft} exercises={exercises} />;
-  }
+  const [{ hasProfile, confirmedAt, draft }, checkIn, today, programme] = await Promise.all([
+    loadSetupState(),
+    loadTodayCheckIn(),
+    localTodayIso(),
+    loadActiveProgramme(),
+  ]);
   if (!hasProfile) {
-    return <HomeScreen setupPrompt={draft ? resumePoint(draft.stepId, draft.answers) : undefined} />;
+    if (!draft) return <StartScreen />;
+    if (!draft.paused) {
+      const exercises = EXERCISES.map((exercise) => ({ id: exercise.id, name: exercise.name }));
+      return <SetupConversation initialDraft={draft} exercises={exercises} />;
+    }
+  }
+
+  const nextSessionId = await loadNextStrengthSessionId(programme);
+
+  if (!hasProfile) {
+    return (
+      <HomeScreen
+        programme={programme}
+        nextSessionId={nextSessionId}
+        setupPrompt={draft ? resumePoint(draft.stepId, draft.answers) : undefined}
+      />
+    );
   }
   // You've only just set up today, so there's nothing to "welcome back" from: the check-in starts tomorrow.
   const setUpToday = confirmedAt !== undefined && localDate(confirmedAt) === today;
   if (!checkIn && !setUpToday) return <CheckInConversation />;
-  return <HomeScreen checkIn={checkIn} />;
+  return <HomeScreen programme={programme} nextSessionId={nextSessionId} checkIn={checkIn} />;
 }
