@@ -1,140 +1,97 @@
-import { EXERCISES, type SavedNeedsProfile } from "@buff-not-bored/domain";
-import { render, screen, within } from "@testing-library/react";
+import type { SavedNeedsProfile } from "@buff-not-bored/domain";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NeedsProfileForm } from "@/components/NeedsProfileForm";
-import { saveNeedsProfile } from "@/lib/actions/needs-profile";
-import { WeightUnitProvider } from "@/lib/weight-unit";
+import NeedsPage from "@/app/settings/needs/page";
+import { finishConversation } from "@/lib/actions/needs-conversation";
+import { loadNeedsProfile } from "@/lib/actions/needs-profile";
 
-vi.mock("@/lib/actions/needs-profile", () => ({
-  saveNeedsProfile: vi.fn(async (profile) => ({ ok: true, profile: { ...profile, confirmedAt: "2026-10-28T10:00:00.000Z" } })),
+vi.mock("@/lib/actions/needs-conversation", () => ({
+  saveConversationDraft: vi.fn(async () => ({ ok: true })),
+  finishConversation: vi.fn(async () => ({ ok: true })),
 }));
+vi.mock("@/lib/actions/needs-profile", () => ({ loadNeedsProfile: vi.fn() }));
 const refresh = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
+const push = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh, push }) }));
 
-const exercises = EXERCISES.map((e) => ({ id: e.id, name: e.name }));
+const savedProfile: SavedNeedsProfile = {
+  goal: "hypertrophy",
+  emphasis: "pull_up",
+  trainingDuration: "2_to_12_months",
+  trainingKind: "free_weights",
+  techniqueConfidence: "low",
+  daysPerWeek: 2,
+  preferredDays: [],
+  sessionMinutes: 45,
+  equipment: ["dumbbells", "bench"],
+  heaviestDumbbellKg: 20,
+  limitations: ["knee"],
+  avoidExerciseIds: [],
+  favouriteExerciseIds: [],
+  source: "form",
+  confirmedAt: "2026-10-20T10:00:00.000Z",
+};
 
 beforeEach(() => {
-  vi.mocked(saveNeedsProfile).mockClear();
+  vi.mocked(finishConversation).mockClear();
   refresh.mockClear();
 });
 
-function section(name: string) {
-  return within(screen.getByRole("group", { name }));
-}
+describe("Your fitness profile in Settings (2026-12-22, replaces 'Your training needs')", () => {
+  it("tells you to start from Home when you haven't set one up yet", async () => {
+    vi.mocked(loadNeedsProfile).mockResolvedValue(undefined);
+    render(await NeedsPage());
+    expect(screen.getByText("You haven't set this up yet — start from Home.")).toBeInTheDocument();
+  });
 
-async function fillIn(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(section("Goal").getByRole("radio", { name: "Get stronger" }));
-  await user.click(section("Goal").getByRole("radio", { name: "Pull-up" }));
-  await user.click(section("Experience").getByRole("radio", { name: "A year or more" }));
-  await user.click(section("Experience").getByRole("radio", { name: /^Free weights/ }));
-  await user.click(section("Experience").getByRole("radio", { name: "Confident" }));
-  for (const day of ["Mon", "Wed", "Fri"]) await user.click(section("Schedule").getByRole("checkbox", { name: day }));
-  for (const item of ["Barbell", "Squat rack", "Dumbbells", "Bench"]) await user.click(section("Equipment").getByRole("checkbox", { name: item }));
-}
-
-describe("Your training needs (S-008)", () => {
-  it("starts empty, works out your experience level as you answer, and saves", async () => {
+  it("walks through only the fitness-profile questions, starting from your saved answers, and never the programme ones", async () => {
+    vi.mocked(loadNeedsProfile).mockResolvedValue(savedProfile);
     const user = userEvent.setup();
-    render(<NeedsProfileForm initial={undefined} exercises={exercises} />);
-    expect(screen.getByText("answer the three questions")).toBeInTheDocument();
+    render(await NeedsPage());
 
-    await fillIn(user);
-    expect(screen.getByText("Advanced")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Save my training needs" }));
+    // Starts on the first profile question, not the goal (a programme question).
+    expect(screen.getByText(/How long have you been training regularly\?/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Not now" })).not.toBeInTheDocument(); // a short, one-sitting edit
 
-    expect(saveNeedsProfile).toHaveBeenCalledWith(
+    await user.click(screen.getByRole("button", { name: "2 to 12 months" }));
+    await user.click(screen.getByRole("button", { name: /^Free weights/ }));
+    await user.click(screen.getByRole("button", { name: "Not confident yet" }));
+    await user.click(screen.getByRole("button", { name: "Carry on" }));
+    // Equipment next, not emphasis or days a week — those belong to building a programme.
+    expect(screen.getByText(/What equipment do you have\?/)).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Dumbbells" })).toBeChecked(); // your saved answer, already ticked
+    expect(screen.getByRole("checkbox", { name: "Bench" })).toBeChecked();
+
+    await user.click(screen.getByRole("button", { name: "Done" }));
+    await user.click(screen.getByRole("button", { name: "Skip" })); // heaviest dumbbell
+    expect(screen.getByRole("checkbox", { name: "Knee" })).toBeChecked(); // your saved answer, already ticked
+    await user.click(screen.getByRole("button", { name: "Done" }));
+    await user.type(screen.getByRole("textbox", { name: "Note" }), "Goes easy on it");
+    await user.click(screen.getByRole("button", { name: "Done" }));
+    await user.click(screen.getByRole("button", { name: "Skip" })); // avoid
+    await user.click(screen.getByRole("button", { name: "Skip" })); // favourites
+    await user.click(screen.getByRole("button", { name: "Skip" })); // likes and dislikes
+
+    expect(screen.getByText(/Here's what I've got/)).toBeInTheDocument();
+    expect(screen.queryByText("Goal")).not.toBeInTheDocument(); // not part of the fitness profile
+
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(finishConversation).toHaveBeenCalledWith(
       expect.objectContaining({
-        goal: "strength",
+        // the programme answers you already had carry through unchanged
+        goal: "hypertrophy",
         emphasis: "pull_up",
-        daysPerWeek: 3,
-        preferredDays: [1, 3, 5],
-        equipment: ["barbell", "rack", "dumbbells", "bench"],
-        source: "form",
+        daysPerWeek: 2,
+        sessionMinutes: 45,
+        // the fitness-profile answers you just gave
+        trainingDuration: "2_to_12_months",
+        equipment: ["dumbbells", "bench"],
+        limitations: ["knee"],
+        limitationNote: "Goes easy on it",
       }),
     );
-    expect(await screen.findByText(/Saved\. Your programme will be built around these answers\./)).toBeInTheDocument();
-    expect(refresh).toHaveBeenCalled();
-  });
-
-  it("shows each problem next to its answer and doesn't save", async () => {
-    const user = userEvent.setup();
-    render(<NeedsProfileForm initial={undefined} exercises={exercises} />);
-    await user.click(section("Schedule").getByRole("checkbox", { name: "Mon" }));
-    await user.click(screen.getByRole("button", { name: "Save my training needs" }));
-
-    expect(section("Goal").getByText("Choose a goal.")).toBeInTheDocument();
-    expect(section("Experience").getByText("Say how long you've trained regularly.")).toBeInTheDocument();
-    expect(saveNeedsProfile).not.toHaveBeenCalled();
-
-    await fillIn(user); // also ticks Mon again (off), then Wed, Fri: only 2 days for 3 a week
-    await user.click(screen.getByRole("button", { name: "Save my training needs" }));
-    expect(section("Schedule").getByText("Pick 3 preferred days to match your days a week, or none.")).toBeInTheDocument();
-    expect(saveNeedsProfile).not.toHaveBeenCalled();
-  });
-
-  it("picks several exercises to avoid and favour, and shows every problem at once", async () => {
-    const user = userEvent.setup();
-    render(<NeedsProfileForm initial={undefined} exercises={exercises} />);
-    await fillIn(user);
-
-    await user.click(screen.getByText(/^Avoid \(optional\)/));
-    const avoid = within(screen.getByRole("group", { name: "Avoid" }));
-    await user.click(avoid.getByRole("checkbox", { name: "Bulgarian Split Squat" }));
-    await user.click(avoid.getByRole("checkbox", { name: "Lunges (Alternating)" }));
-    expect(screen.getByText("Avoid (optional) · 2 chosen")).toBeInTheDocument();
-
-    const minutes = screen.getByLabelText("Session length (minutes)");
-    await user.clear(minutes);
-    await user.click(section("Schedule").getByRole("checkbox", { name: "Fri" })); // now 2 days for 3 a week
-    await user.click(screen.getByRole("button", { name: "Save my training needs" }));
-    expect(section("Schedule").getByText("Session length should be 20–180 minutes.")).toBeInTheDocument();
-    expect(section("Schedule").getByText("Pick 3 preferred days to match your days a week, or none.")).toBeInTheDocument();
-    expect(saveNeedsProfile).not.toHaveBeenCalled();
-
-    await user.type(minutes, "45");
-    await user.click(section("Schedule").getByRole("checkbox", { name: "Fri" }));
-    await user.click(screen.getByRole("button", { name: "Save my training needs" }));
-    expect(saveNeedsProfile).toHaveBeenCalledWith(
-      expect.objectContaining({ sessionMinutes: 45, avoidExerciseIds: ["bulgarian-split-squat", "lunges"] }),
-    );
-  });
-
-  it("comes back with your saved answers to edit, and takes your heaviest dumbbell in your unit", async () => {
-    const saved: SavedNeedsProfile = {
-      goal: "hypertrophy",
-      trainingDuration: "2_to_12_months",
-      trainingKind: "free_weights",
-      techniqueConfidence: "low",
-      daysPerWeek: 2,
-      preferredDays: [],
-      sessionMinutes: 45,
-      equipment: ["dumbbells", "bench"],
-      heaviestDumbbellKg: 20,
-      limitations: ["knee"],
-      avoidExerciseIds: [],
-      favouriteExerciseIds: [],
-      source: "form",
-      confirmedAt: "2026-10-20T10:00:00.000Z",
-    };
-    const user = userEvent.setup();
-    render(
-      <WeightUnitProvider unit="lb">
-        <NeedsProfileForm initial={saved} exercises={exercises} />
-      </WeightUnitProvider>,
-    );
-    expect(section("Goal").getByRole("radio", { name: "Build muscle" })).toBeChecked();
-    expect(section("Limitations").getByRole("checkbox", { name: "Knee" })).toBeChecked();
-    expect(screen.getByText("Beginner")).toBeInTheDocument(); // 2–12 months, stepped down for low technique confidence
-    expect(screen.getByLabelText("Heaviest dumbbell (lb, optional)")).toHaveValue(44);
-
-    await user.click(screen.getByRole("button", { name: "Save changes" }));
-    expect(vi.mocked(saveNeedsProfile).mock.lastCall![0].heaviestDumbbellKg).toBe(20); // unchanged, so kept exactly
-
-    const box = screen.getByLabelText("Heaviest dumbbell (lb, optional)");
-    await user.clear(box);
-    await user.type(box, "50");
-    await user.click(screen.getByRole("button", { name: "Save changes" }));
-    expect(vi.mocked(saveNeedsProfile).mock.lastCall![0].heaviestDumbbellKg).toBeCloseTo(22.68, 2);
+    expect(await screen.findByText("Saved to your fitness profile.")).toBeInTheDocument();
+    expect(screen.getByText("Your current programme stays as it is — this doesn't rebuild it.")).toBeInTheDocument();
   });
 });

@@ -49,9 +49,20 @@ export async function restartConversation(): Promise<void> {
 
 export type FinishConversationResult = { ok: true } | { ok: false; issues: NeedsProfileIssue[] } | { ok: false; error: string };
 
-/** Saves your answers as your training needs. The conversation then ends. */
+/**
+ * Saves your answers as your training needs. The conversation then ends.
+ *
+ * Any question this particular run never asked (building a new programme
+ * only asks the programme questions; editing your fitness profile in
+ * Settings only asks the profile ones) falls back to your current saved
+ * profile here, read fresh at save time — not to whatever it looked like
+ * when this run started. Without this, a profile edit made elsewhere
+ * (another tab, or between "Not now" and coming back) would be silently
+ * reverted by a long-paused run still carrying the old answer.
+ */
 export async function finishConversation(answers: NeedsAnswers): Promise<FinishConversationResult> {
-  const result = profileFromAnswers(answers, LIBRARY_IDS);
+  const current = await getNeedsProfile();
+  const result = profileFromAnswers(current ? { ...current, ...answers } : answers, LIBRARY_IDS);
   if (!result.profile) return { ok: false, issues: result.issues };
   try {
     await saveNeedsProfile(result.profile);

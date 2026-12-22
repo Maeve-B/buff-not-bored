@@ -7,14 +7,17 @@ import {
   sanitiseAnswers,
   checkStepAnswer,
   experienceFrom,
+  missingProfileStepIds,
   nextStepId,
   previousStepId,
   profileFromAnswers,
+  programmeUniverse,
   questionProgress,
   skipStep,
   stepForField,
   type NeedsAnswers,
 } from "../src/entities/needs-conversation.js";
+import type { NeedsProfile } from "../src/entities/needs-profile.js";
 
 const LIBRARY = new Set(EXERCISES.map((e) => e.id));
 
@@ -38,19 +41,19 @@ describe("the setup conversation (S-015, one question at a time)", () => {
   it("asks the needs questions in order, then shows a summary", () => {
     expect(applicableSteps({}).map((s) => s.id)).toEqual([
       "goal",
-      "emphasis",
       "trainingDuration",
       "trainingKind",
       "techniqueConfidence",
       "experience",
-      "daysPerWeek",
-      "preferredDays",
-      "sessionMinutes",
       "equipment",
       "limitations",
       "avoid",
       "favourites",
       "likesDislikes",
+      "emphasis",
+      "daysPerWeek",
+      "preferredDays",
+      "sessionMinutes",
       "summary",
     ]);
   });
@@ -64,16 +67,16 @@ describe("the setup conversation (S-015, one question at a time)", () => {
   });
 
   it("goes back one question, and never past the first", () => {
-    expect(previousStepId("emphasis", {})).toBe("goal");
+    expect(previousStepId("emphasis", {})).toBe("likesDislikes");
     expect(previousStepId("goal", {})).toBe("goal");
     expect(nextStepId("summary", answered)).toBe("summary");
   });
 
   it("counts real questions for progress, not the experience result or summary", () => {
     expect(questionProgress("goal", {})).toEqual({ number: 1, of: 13 });
-    expect(questionProgress("daysPerWeek", {})).toEqual({ number: 6, of: 13 });
+    expect(questionProgress("daysPerWeek", {})).toEqual({ number: 11, of: 13 });
     expect(questionProgress("experience", {})).toBeUndefined();
-    expect(questionProgress("heaviestDumbbell", { equipment: ["dumbbells"] })).toEqual({ number: 10, of: 14 });
+    expect(questionProgress("heaviestDumbbell", { equipment: ["dumbbells"] })).toEqual({ number: 6, of: 14 });
   });
 
   it("tells you your experience level after the three experience questions", () => {
@@ -105,9 +108,9 @@ describe("the setup conversation (S-015, one question at a time)", () => {
       "trainingDuration",
       "trainingKind",
       "techniqueConfidence",
+      "equipment",
       "daysPerWeek",
       "sessionMinutes",
-      "equipment",
     ]);
   });
 
@@ -130,12 +133,12 @@ describe("after the summary, and coming back (S-015 review fixes)", () => {
     expect(afterAnswer("goal", answered, { ...answered, goal: "hypertrophy" }, all)).toBe("summary");
     expect(afterAnswer("equipment", before, { ...before, equipment: ["barbell", "dumbbells"] }, all)).toBe("heaviestDumbbell");
     expect(afterAnswer("limitations", answered, { ...answered, limitations: ["knee"] }, all)).toBe("limitationNote");
-    expect(afterAnswer("goal", {}, { goal: "strength" }, [])).toBe("emphasis");
+    expect(afterAnswer("goal", {}, { goal: "strength" }, [])).toBe("trainingDuration");
   });
 
   it("says where you stopped, without calling an early pause 'nearly done'", () => {
     expect(resumePoint("goal", {})).toEqual({ number: 1, of: 13 });
-    expect(resumePoint("experience", {})).toEqual({ number: 6, of: 13 });
+    expect(resumePoint("experience", {})).toEqual({ number: 5, of: 13 });
     expect(resumePoint("summary", answered)).toBe("nearly_done");
   });
 
@@ -145,5 +148,39 @@ describe("after the summary, and coming back (S-015 review fixes)", () => {
     });
     expect(sanitiseAnswers(null)).toEqual({});
     expect(sanitiseAnswers(answered)).toEqual(answered);
+  });
+});
+
+describe("building a new programme from a saved profile (2026-12-22, Maeve)", () => {
+  const savedProfile: NeedsProfile = { ...answered, source: "form" };
+
+  it("has nothing missing once a profile's been confirmed, even with its optional answers left empty", () => {
+    expect(missingProfileStepIds(savedProfile)).toEqual([]);
+    expect(missingProfileStepIds({ ...savedProfile, limitations: [], favouriteExerciseIds: [] })).toEqual([]);
+  });
+
+  it("asks again for a required profile question an older saved profile never answered, including its result screen", () => {
+    const partial = { ...savedProfile } as Partial<NeedsProfile> as NeedsProfile;
+    delete (partial as Partial<NeedsProfile>).trainingKind;
+    expect(missingProfileStepIds(partial)).toEqual(["trainingKind", "experience"]);
+  });
+
+  it("goes straight from goal to the rest of the programme questions, skipping the profile entirely", () => {
+    expect(programmeUniverse(savedProfile)).toEqual(["goal", "emphasis", "daysPerWeek", "preferredDays", "sessionMinutes", "summary"]);
+  });
+
+  it("asks a missing profile question and its result screen right after goal, before the rest of the programme questions", () => {
+    const partial = { ...savedProfile } as Partial<NeedsProfile> as NeedsProfile;
+    delete (partial as Partial<NeedsProfile>).trainingKind;
+    expect(programmeUniverse(partial)).toEqual([
+      "goal",
+      "trainingKind",
+      "experience",
+      "emphasis",
+      "daysPerWeek",
+      "preferredDays",
+      "sessionMinutes",
+      "summary",
+    ]);
   });
 });

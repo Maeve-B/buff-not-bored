@@ -11,8 +11,8 @@ export default function SettingsPage() {
       <Link href="/settings/needs">
         <Card className="flex items-center justify-between p-4 transition-colors hover:border-accent-300">
           <div>
-            <p className="font-semibold text-slate-900">Your training needs</p>
-            <p className="text-sm text-slate-500">Goal, experience, days, equipment and limitations</p>
+            <p className="font-semibold text-slate-900">Your fitness profile</p>
+            <p className="text-sm text-slate-500">Experience, equipment and limitations — not your current goal or days</p>
           </div>
           <span aria-hidden className="text-slate-400">
             ›

@@ -33,6 +33,15 @@ export type StepKind =
   | "result" // the app tells you something (your experience level)
   | "summary"; // your answers, to check and save
 
+/**
+ * Which of the two separate question lists a step belongs to (2026-12-22,
+ * Maeve: "building a program has different questions to the fitness
+ * profile"). `profile` rarely changes and lives in Settings; `programme`
+ * is asked fresh every time you build one. `summary` has no section of
+ * its own — it's the terminal step for every list.
+ */
+export type ConversationSection = "profile" | "programme";
+
 export interface ConversationStep {
   id: StepId;
   kind: StepKind;
@@ -40,18 +49,18 @@ export interface ConversationStep {
   field?: keyof NeedsAnswers;
   /** Optional questions offer Skip. */
   optional: boolean;
+  section?: ConversationSection;
 }
 
+// Order matches how a new person goes through this once (Maeve, 2026-12-22):
+// goal first, then every "fitness profile" question, then the rest of the
+// programme questions, ending on the summary.
 export const STEP_IDS = [
   "goal",
-  "emphasis",
   "trainingDuration",
   "trainingKind",
   "techniqueConfidence",
   "experience",
-  "daysPerWeek",
-  "preferredDays",
-  "sessionMinutes",
   "equipment",
   "heaviestDumbbell",
   "limitations",
@@ -59,29 +68,38 @@ export const STEP_IDS = [
   "avoid",
   "favourites",
   "likesDislikes",
+  "emphasis",
+  "daysPerWeek",
+  "preferredDays",
+  "sessionMinutes",
   "summary",
 ] as const;
 export type StepId = (typeof STEP_IDS)[number];
 
 const STEPS: Record<StepId, ConversationStep> = {
-  goal: { id: "goal", kind: "single", field: "goal", optional: false },
-  emphasis: { id: "emphasis", kind: "single", field: "emphasis", optional: true },
-  trainingDuration: { id: "trainingDuration", kind: "single", field: "trainingDuration", optional: false },
-  trainingKind: { id: "trainingKind", kind: "single", field: "trainingKind", optional: false },
-  techniqueConfidence: { id: "techniqueConfidence", kind: "single", field: "techniqueConfidence", optional: false },
-  experience: { id: "experience", kind: "result", optional: false },
-  daysPerWeek: { id: "daysPerWeek", kind: "single", field: "daysPerWeek", optional: false },
-  preferredDays: { id: "preferredDays", kind: "days", field: "preferredDays", optional: true },
-  sessionMinutes: { id: "sessionMinutes", kind: "single", field: "sessionMinutes", optional: false },
-  equipment: { id: "equipment", kind: "multi", field: "equipment", optional: false },
-  heaviestDumbbell: { id: "heaviestDumbbell", kind: "number", field: "heaviestDumbbellKg", optional: true },
-  limitations: { id: "limitations", kind: "multi", field: "limitations", optional: true },
-  limitationNote: { id: "limitationNote", kind: "text", field: "limitationNote", optional: true },
-  avoid: { id: "avoid", kind: "exercises", field: "avoidExerciseIds", optional: true },
-  favourites: { id: "favourites", kind: "exercises", field: "favouriteExerciseIds", optional: true },
-  likesDislikes: { id: "likesDislikes", kind: "text", field: "likesDislikes", optional: true },
+  goal: { id: "goal", kind: "single", field: "goal", optional: false, section: "programme" },
+  emphasis: { id: "emphasis", kind: "single", field: "emphasis", optional: true, section: "programme" },
+  trainingDuration: { id: "trainingDuration", kind: "single", field: "trainingDuration", optional: false, section: "profile" },
+  trainingKind: { id: "trainingKind", kind: "single", field: "trainingKind", optional: false, section: "profile" },
+  techniqueConfidence: { id: "techniqueConfidence", kind: "single", field: "techniqueConfidence", optional: false, section: "profile" },
+  experience: { id: "experience", kind: "result", optional: false, section: "profile" },
+  daysPerWeek: { id: "daysPerWeek", kind: "single", field: "daysPerWeek", optional: false, section: "programme" },
+  preferredDays: { id: "preferredDays", kind: "days", field: "preferredDays", optional: true, section: "programme" },
+  sessionMinutes: { id: "sessionMinutes", kind: "single", field: "sessionMinutes", optional: false, section: "programme" },
+  equipment: { id: "equipment", kind: "multi", field: "equipment", optional: false, section: "profile" },
+  heaviestDumbbell: { id: "heaviestDumbbell", kind: "number", field: "heaviestDumbbellKg", optional: true, section: "profile" },
+  limitations: { id: "limitations", kind: "multi", field: "limitations", optional: true, section: "profile" },
+  limitationNote: { id: "limitationNote", kind: "text", field: "limitationNote", optional: true, section: "profile" },
+  avoid: { id: "avoid", kind: "exercises", field: "avoidExerciseIds", optional: true, section: "profile" },
+  favourites: { id: "favourites", kind: "exercises", field: "favouriteExerciseIds", optional: true, section: "profile" },
+  likesDislikes: { id: "likesDislikes", kind: "text", field: "likesDislikes", optional: true, section: "profile" },
   summary: { id: "summary", kind: "summary", optional: false },
 };
+
+/** Every step in a section, in the usual order. */
+export const PROFILE_STEP_IDS: readonly StepId[] = STEP_IDS.filter((id) => STEPS[id].section === "profile");
+/** The programme questions, ending on the summary. */
+export const PROGRAMME_STEP_IDS: readonly StepId[] = STEP_IDS.filter((id) => STEPS[id].section === "programme" || id === "summary");
 
 /** Session length choices, in minutes. */
 export const SESSION_MINUTE_CHOICES = [30, 45, 60, 75, 90] as const;
@@ -109,28 +127,34 @@ export function conversationStep(id: StepId): ConversationStep {
   return STEPS[id];
 }
 
-/** The questions that apply to your answers so far, in order, ending with the summary. */
-export function applicableSteps(answers: NeedsAnswers): ConversationStep[] {
-  return STEP_IDS.filter((id) => applies(id, answers)).map((id) => STEPS[id]);
+/**
+ * The questions that apply to your answers so far, in order, ending with
+ * the summary. `universe` restricts which steps are in play at all — the
+ * default is every step (a full, new-person walk-through); pass
+ * `PROFILE_STEP_IDS` (plus `"summary"`) or `programmeUniverse` to run just
+ * one of the two separate lists.
+ */
+export function applicableSteps(answers: NeedsAnswers, universe: readonly StepId[] = STEP_IDS): ConversationStep[] {
+  return universe.filter((id) => applies(id, answers)).map((id) => STEPS[id]);
 }
 
 /** The next question after `id`, or the summary. Questions that no longer apply are passed over. */
-export function nextStepId(id: StepId, answers: NeedsAnswers): StepId {
-  const steps = applicableSteps(answers);
+export function nextStepId(id: StepId, answers: NeedsAnswers, universe: readonly StepId[] = STEP_IDS): StepId {
+  const steps = applicableSteps(answers, universe);
   const index = steps.findIndex((step) => step.id === id);
   return steps[Math.min(index + 1, steps.length - 1)]!.id;
 }
 
 /** The question before `id` (for Back), or the first. */
-export function previousStepId(id: StepId, answers: NeedsAnswers): StepId {
-  const steps = applicableSteps(answers);
+export function previousStepId(id: StepId, answers: NeedsAnswers, universe: readonly StepId[] = STEP_IDS): StepId {
+  const steps = applicableSteps(answers, universe);
   const index = steps.findIndex((step) => step.id === id);
   return steps[Math.max(index - 1, 0)]!.id;
 }
 
 /** "Question 3 of 12": counts only real questions, not the experience result or the summary. */
-export function questionProgress(id: StepId, answers: NeedsAnswers): { number: number; of: number } | undefined {
-  const questions = applicableSteps(answers).filter((step) => step.field !== undefined);
+export function questionProgress(id: StepId, answers: NeedsAnswers, universe: readonly StepId[] = STEP_IDS): { number: number; of: number } | undefined {
+  const questions = applicableSteps(answers, universe).filter((step) => step.field !== undefined);
   const index = questions.findIndex((step) => step.id === id);
   return index < 0 ? undefined : { number: index + 1, of: questions.length };
 }
@@ -140,6 +164,37 @@ export function experienceFrom(answers: NeedsAnswers): TrainingStatus | undefine
   const { trainingDuration, trainingKind, techniqueConfidence } = answers;
   if (!trainingDuration || !trainingKind || !techniqueConfidence) return undefined;
   return deriveTrainingStatus({ trainingDuration, trainingKind, techniqueConfidence });
+}
+
+/**
+ * The profile questions a saved profile never actually answered — normally
+ * none, since the profile was confirmed once already. Only a required
+ * profile question added after you last confirmed can show up here; a
+ * skipped optional one (an empty answer is still a real answer) never
+ * does.
+ */
+export function missingProfileStepIds(savedProfile: NeedsProfile): StepId[] {
+  const answers = savedProfile as NeedsAnswers;
+  const isMissing = (id: StepId): boolean => {
+    const step = STEPS[id];
+    if (step.optional || !step.field) return false;
+    const value = answers[step.field];
+    return value === undefined || (Array.isArray(value) && value.length === 0);
+  };
+  // "experience" has no field of its own — it's the result screen for the three
+  // questions above it, so it belongs here whenever any of those is being re-asked.
+  return PROFILE_STEP_IDS.filter(
+    (id) => isMissing(id) || (id === "experience" && (["trainingDuration", "trainingKind", "techniqueConfidence"] as StepId[]).some(isMissing)),
+  );
+}
+
+/**
+ * "Build a new programme", reusing a saved profile (2026-12-22, Maeve):
+ * goal first, then any profile question the saved profile never answered
+ * (ordinarily none), then the rest of the programme questions.
+ */
+export function programmeUniverse(savedProfile: NeedsProfile): StepId[] {
+  return ["goal", ...missingProfileStepIds(savedProfile), ...PROGRAMME_STEP_IDS.filter((id) => id !== "goal")];
 }
 
 /** The answers after skipping an optional question. */
@@ -218,10 +273,16 @@ export function stepForField(field: keyof NeedsProfile): StepId | undefined {
  * summary — unless your new answer makes a question apply that didn't
  * before (tick dumbbells → heaviest dumbbell), which is asked first.
  */
-export function afterAnswer(from: StepId, before: NeedsAnswers, after: NeedsAnswers, answered: readonly StepId[]): StepId {
-  const next = nextStepId(from, after);
+export function afterAnswer(
+  from: StepId,
+  before: NeedsAnswers,
+  after: NeedsAnswers,
+  answered: readonly StepId[],
+  universe: readonly StepId[] = STEP_IDS,
+): StepId {
+  const next = nextStepId(from, after, universe);
   if (!answered.includes("summary")) return next;
-  const wasApplicable = applicableSteps(before).some((step) => step.id === next);
+  const wasApplicable = applicableSteps(before, universe).some((step) => step.id === next);
   return next !== "summary" && !wasApplicable ? next : "summary";
 }
 

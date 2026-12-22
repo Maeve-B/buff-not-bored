@@ -26,6 +26,7 @@ import {
   questionProgress,
   SESSION_MINUTE_CHOICES,
   skipStep,
+  STEP_IDS,
   stepForField,
   TECHNIQUE_CONFIDENCE,
   toDisplayWeight,
@@ -125,21 +126,54 @@ function toggle<T>(list: T[] = [], item: T): T[] {
   return list.includes(item) ? list.filter((x) => x !== item) : [...list, item];
 }
 
-export function SetupConversation({ initialDraft, exercises }: { initialDraft: NeedsConversationDraft | undefined; exercises: Exercises }) {
+/** What the "Saved" screen says, and where it offers to go next. */
+export interface SavedScreenCopy {
+  message: string;
+  note: string;
+  cta: { label: string; href: string };
+}
+
+const ONBOARDING_SAVED_SCREEN: SavedScreenCopy = {
+  message: "Saved. Your programme comes next.",
+  note: "You can change any answer in Settings → Your fitness profile.",
+  cta: { label: "Review your programme", href: "/programme/review" },
+};
+
+export function SetupConversation({
+  initialDraft,
+  exercises,
+  universe = STEP_IDS,
+  persistDraft = true,
+  savedScreen = ONBOARDING_SAVED_SCREEN,
+}: {
+  initialDraft: NeedsConversationDraft | undefined;
+  exercises: Exercises;
+  /** Which questions are in play — the full list (onboarding), or just one of the two separate lists. */
+  universe?: readonly StepId[];
+  /** Whether this run keeps its place between visits ("Not now" / resuming). Off for a short, one-sitting edit. */
+  persistDraft?: boolean;
+  savedScreen?: SavedScreenCopy;
+}) {
   const router = useRouter();
   const unit = useWeightUnit();
   const exerciseIds = useMemo(() => new Set(exercises.map((e) => e.id)), [exercises]);
 
   const [answers, setAnswers] = useState<NeedsAnswers>(initialDraft?.answers ?? {});
-  const [stepId, setStepId] = useState<StepId>(initialDraft?.stepId ?? "goal");
+  const [stepId, setStepId] = useState<StepId>(initialDraft?.stepId ?? universe[0]!);
   const [answered, setAnswered] = useState<StepId[]>(initialDraft?.answered ?? []);
   const [issues, setIssues] = useState<NeedsProfileIssue[]>([]);
   const [saveNote, setSaveNote] = useState<string | undefined>(undefined);
   const [finishing, setFinishing] = useState(false);
   const [done, setDone] = useState(false);
+  // Shown once, stepping forward from the fitness profile into the
+  // programme questions in one sitting (Maeve, 2026-12-22: "make it clear
+  // where the profile ends and the programme begins") — set only on the
+  // forward step that crosses it, in moveOn, so Back or a summary "Change"
+  // landing back on the same step never re-shows it.
+  const [justFinishedProfile, setJustFinishedProfile] = useState(false);
 
   const step = conversationStep(stepId);
-  const progress = questionProgress(stepId, answers);
+  const progress = questionProgress(stepId, answers, universe);
 
   // Each question (and the final "Saved" screen) starts at the top, so a long
   // summary scrolled down doesn't leave a short screen after it out of view.
@@ -150,8 +184,13 @@ export function SetupConversation({ initialDraft, exercises }: { initialDraft: N
   // Place-saves run one after another, so an older one can never land after a newer one (or after Save).
   const saving = useRef<Promise<unknown>>(Promise.resolve());
 
-  /** Saves your place; a failure is noted, never blocks you. */
+  // Shows the "that's your profile done" banner the first time it's crossed, never again in this
+  // sitting — otherwise going Back into the profile and forward again would show it a second time.
+  const shownProfileDone = useRef(false);
+
+  /** Saves your place; a failure is noted, never blocks you. Skipped for a run that doesn't keep its place. */
   function keepPlace(draft: NeedsConversationDraft) {
+    if (!persistDraft) return;
     saving.current = saving.current.then(() =>
       saveConversationDraft(draft).then((result) => setSaveNote(result.ok ? undefined : "I couldn't save your place just now.")),
     );
@@ -166,17 +205,25 @@ export function SetupConversation({ initialDraft, exercises }: { initialDraft: N
       return;
     }
     setIssues([]);
-    const target = afterAnswer(from, answers, next, answered);
+    const target = afterAnswer(from, answers, next, answered, universe);
     const passed = answered.includes(from) ? answered : [...answered, from];
     const nowAnswered = target === "summary" && !passed.includes("summary") ? [...passed, "summary" as StepId] : passed;
     setAnswered(nowAnswered);
+    const crossingIntoProgramme = conversationStep(from).section === "profile" && conversationStep(target).section === "programme";
+    if (crossingIntoProgramme && !shownProfileDone.current) {
+      shownProfileDone.current = true;
+      setJustFinishedProfile(true);
+    } else {
+      setJustFinishedProfile(false);
+    }
     setStepId(target);
     keepPlace({ answers: next, stepId: target, answered: nowAnswered, paused: false });
   }
 
   function goBack() {
     setIssues([]);
-    const target = previousStepId(stepId, answers);
+    setJustFinishedProfile(false);
+    const target = previousStepId(stepId, answers, universe);
     setStepId(target);
     keepPlace({ answers, stepId: target, answered, paused: false });
   }
@@ -190,6 +237,7 @@ export function SetupConversation({ initialDraft, exercises }: { initialDraft: N
 
   function change(id: StepId) {
     setIssues([]);
+    setJustFinishedProfile(false);
     setStepId(id);
     keepPlace({ answers, stepId: id, answered, paused: false });
   }
@@ -210,17 +258,17 @@ export function SetupConversation({ initialDraft, exercises }: { initialDraft: N
   if (done) {
     return (
       <Card className="p-6">
-        <p className="text-lg font-bold text-slate-900">Saved. Your programme comes next.</p>
-        <p className="mt-1 text-sm text-slate-600">You can change any answer in Settings → Your training needs.</p>
+        <p className="text-lg font-bold text-slate-900">{savedScreen.message}</p>
+        <p className="mt-1 text-sm text-slate-600">{savedScreen.note}</p>
         <Button
           size="lg"
           className="mt-4 w-full"
           onClick={() => {
             router.refresh();
-            router.push("/programme/review");
+            router.push(savedScreen.cta.href);
           }}
         >
-          Review your programme
+          {savedScreen.cta.label}
         </Button>
       </Card>
     );
@@ -230,10 +278,18 @@ export function SetupConversation({ initialDraft, exercises }: { initialDraft: N
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between text-xs text-slate-500">
         <span>{progress ? `Question ${progress.number} of ${progress.of}` : step.kind === "summary" ? "Nearly done" : ""}</span>
-        <button type="button" onClick={notNow} className="font-semibold underline underline-offset-2">
-          Not now
-        </button>
+        {persistDraft && (
+          <button type="button" onClick={notNow} className="font-semibold underline underline-offset-2">
+            Not now
+          </button>
+        )}
       </div>
+
+      {justFinishedProfile && (
+        <p className="rounded-lg bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-700">
+          That's your fitness profile. Now let's build your programme.
+        </p>
+      )}
 
       <Card className="p-5">
         <p className="text-lg font-bold text-slate-900">
@@ -255,7 +311,7 @@ export function SetupConversation({ initialDraft, exercises }: { initialDraft: N
 
         {stepId === "summary" && (
           <ul className="flex flex-col divide-y divide-slate-100">
-            {applicableSteps(answers)
+            {applicableSteps(answers, universe)
               .filter((s) => s.field !== undefined)
               .map((s) => (
                 <li key={s.id} className="flex items-start justify-between gap-3 py-2 text-sm">
@@ -293,7 +349,7 @@ export function SetupConversation({ initialDraft, exercises }: { initialDraft: N
         )}
       </Card>
 
-      {stepId !== "goal" && (
+      {stepId !== universe[0] && (
         <button type="button" onClick={goBack} className="self-start text-sm font-semibold text-slate-600 underline underline-offset-2">
           Back
         </button>
