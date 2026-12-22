@@ -73,6 +73,7 @@ export function toLoggedWorkoutInput(snapshot: WorkoutSnapshot): LoggedWorkoutIn
       name: snapshot.workoutName,
       status: snapshot.status,
       dateIso: snapshot.dateIso,
+      durationMs: snapshot.durationMs,
       exercises: snapshot.session.mainExercises.map((planned) =>
         circuitExerciseToLoggedExercise(planned, snapshot.setLogs.find((log) => log.exerciseId === planned.exercise.id)),
       ),
@@ -87,6 +88,7 @@ export function toLoggedWorkoutInput(snapshot: WorkoutSnapshot): LoggedWorkoutIn
     programmeId: snapshot.programmeId,
     scheduledWorkoutId: snapshot.scheduledWorkoutId,
     isLightDay: snapshot.session.isLightDay,
+    durationMs: snapshot.durationMs,
     exercises: snapshot.session.exercises.map(strengthExerciseToLoggedExercise),
   };
 }

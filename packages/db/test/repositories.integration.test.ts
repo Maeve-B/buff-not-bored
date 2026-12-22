@@ -186,6 +186,29 @@ describe("workout repository", () => {
     expect(summaries[1]!.dateIso).toBe("2026-09-21");
   });
 
+  it("summaries carry duration, sets completed and the heaviest completed weight", async () => {
+    await saveWorkoutSnapshot("integration-workout-duration", { ...workoutInput, durationMs: 1_800_000 });
+
+    const [summary] = await listWorkoutSummaries();
+    // workoutInput has one completed set (weight 32) and one not completed (weight 32, uncounted).
+    expect(summary!.durationMs).toBe(1_800_000);
+    expect(summary!.totalSets).toBe(2);
+    expect(summary!.setsCompleted).toBe(1);
+    expect(summary!.topWeightKg).toBe(32);
+  });
+
+  it("a workout saved with no duration or weighted completed sets omits those fields, rather than inventing zero", async () => {
+    await saveWorkoutSnapshot("integration-workout-no-duration", {
+      ...workoutInput,
+      durationMs: undefined,
+      exercises: [{ ...workoutInput.exercises[0]!, sets: [{ setNumber: 1, targetReps: 20, completed: false }] }],
+    });
+
+    const [summary] = await listWorkoutSummaries();
+    expect(summary!.durationMs).toBeUndefined();
+    expect(summary!.topWeightKg).toBeUndefined();
+  });
+
   describe("findLastTrainedProgrammeSession (preset rotation, D-011)", () => {
     const presetWorkout = (scheduledWorkoutId: string, dateIso: string, logged: boolean): LoggedWorkoutInput => ({
       ...workoutInput,

@@ -45,6 +45,7 @@ export function toWorkoutUpsertInput(
     weekNumber: input.weekNumber ?? null,
     scheduledWorkoutId: input.scheduledWorkoutId ?? null,
     isLightDay: input.isLightDay ?? false,
+    durationMs: input.durationMs ?? null,
   };
   const exerciseCreates = input.exercises.map((exercise, index) => toWorkoutExerciseCreateInput(exercise, index));
 
@@ -128,6 +129,7 @@ export function toDomainLoggedWorkout(row: WorkoutRow): LoggedWorkoutRecord {
     weekNumber: nullToUndefined(row.weekNumber),
     scheduledWorkoutId: nullToUndefined(row.scheduledWorkoutId),
     isLightDay: row.isLightDay,
+    durationMs: nullToUndefined(row.durationMs),
     exercises: row.exercises.map(toDomainWorkoutExercise),
   };
 }
