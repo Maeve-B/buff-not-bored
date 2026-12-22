@@ -20,7 +20,7 @@
 - Screens: History
 - Design-first: no (not on the design-first list). Working skeleton only, least effort of tonight's slices.
 - Depends on: nothing
-- Notes: possible overlap with Progress, left unresolved per Maeve (minimal effort for now). Data capture unaffected. Logging still records sessions, programmes, and exercises done, skipped and swapped. The Progress half of R-01 item 8 is unchanged. History previously only showed this tab's own just-finished sessions (lost on reload) — now reads back from the database too. Follow-up (chore/history-duration-sets, D-031, 2026-12-22, Maeve: "keep every workout's duration and sets. And weight, that's important"): a past session read back from the database now shows its duration, sets done and heaviest weight too, closing the gap noted below — none of it was ever lost, it just wasn't read back for a workout outside this tab.
+- Notes: possible overlap with Progress, left unresolved per Maeve (minimal effort for now). Data capture unaffected. Logging still records sessions, programmes, and exercises done, skipped and swapped. The Progress half of R-01 item 8 is unchanged. History previously only showed this tab's own just-finished sessions (lost on reload) — now reads back from the database too. Follow-up (PR #34, D-031, 2026-12-22, Maeve: "keep every workout's duration and sets. And weight, that's important"): a past session read back from the database now shows its duration, sets done and heaviest weight too — none of it was ever lost, it just wasn't read back for a workout outside this tab.
 - Done when: a plain, working History screen lists past sessions. ✅ — review pack: reviews/history-screen/REVIEW.md
 
 ## Now (epic R-00 · Phase 0 — Clean-up)
@@ -228,3 +228,4 @@ _Spec §5.1, §5.2, §6.6, §12 Phase 1 items 9, 10 and 13; decision 9 (D-018). 
 - PR #19 · S-009 Library additions for the generator (`feature/library-expansion`)
 - PR #31 · S-018 Adapting from your check-in (`feature/adapt-from-checkin`)
 - PR #32 · S-007 History screen reads sessions back from the database (`feature/history-screen`)
+- PR #34 · chore: keep workout duration, sets and weight in history (`chore/history-duration-sets`)

@@ -195,7 +195,7 @@
 - Alternatives: resolving the alternative once Classic Strength and Circuit might ever share this logic for the same exercise — not needed yet, since Circuit's own swap/refresh system is unrelated to `lightAlternativeIds`.
 - Revisit if: multi-device sync for this preference is ever wanted (would need a server-side home instead of localStorage).
 
-### D-031 · History keeps duration and the heaviest weight after a reload (2026-12-22, Maeve, chore/history-duration-sets)
+### D-031 · History keeps duration and the heaviest weight after a reload (2026-12-22, Maeve, PR #34)
 - Context: every set's actual weight and reps/duration were already stored in full in `workout_sets` (never lost) — but how long a session took only ever lived in the browser tab's memory, so it, and the "X/Y done" summary, vanished on reload for any workout not finished in the current tab (logged in BACKLOG.md's Discovered section). Maeve asked to keep duration, sets and weight (2026-12-22): "keep every workouts duration and sets. And weight, that's important."
 - Decision — one new nullable column, `Workout.durationMs`, set once at completion from the same `completedAt - startedAt` the in-tab completion screen already computes; never recomputed or guessed for a workout saved before this column existed (shows as absent, not zero).
 - Decision — the History list's database read (`listWorkoutSummaries`) now also reads back each workout's sets to compute the same two stats the in-tab view already shows for a just-finished session: sets done out of total, and the heaviest weight actually logged on a completed set (`topWeightKg`) — kept as plain counts/one number, not the full per-set detail `getWorkoutById` returns, so the list stays a lightweight projection.
