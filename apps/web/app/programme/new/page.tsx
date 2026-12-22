@@ -1,3 +1,4 @@
+import { EXERCISES } from "@buff-not-bored/domain";
 import { StartScreen } from "@/components/setup/StartScreen";
 
 /**
@@ -7,5 +8,6 @@ import { StartScreen } from "@/components/setup/StartScreen";
  * programme stays active until a new one is accepted (D-019).
  */
 export default function BuildNewProgrammePage() {
-  return <StartScreen />;
+  const exercises = EXERCISES.map((exercise) => ({ id: exercise.id, name: exercise.name }));
+  return <StartScreen exercises={exercises} />;
 }
