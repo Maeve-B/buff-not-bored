@@ -30,10 +30,10 @@ export default async function HomePage() {
     localTodayIso(),
     loadActiveProgramme(),
   ]);
+  const exercises = EXERCISES.map((exercise) => ({ id: exercise.id, name: exercise.name }));
   if (!hasProfile) {
-    if (!draft) return <StartScreen />;
+    if (!draft) return <StartScreen exercises={exercises} />;
     if (!draft.paused) {
-      const exercises = EXERCISES.map((exercise) => ({ id: exercise.id, name: exercise.name }));
       return <SetupConversation initialDraft={draft} exercises={exercises} />;
     }
   }
