@@ -53,8 +53,6 @@ import {
   WEEKDAY_LABELS,
 } from "@/lib/needs-labels";
 import { useWeightUnit } from "@/lib/weight-unit";
-import { Button } from "../ui/Button";
-import { Card } from "../ui/Card";
 
 type Exercises = { id: string; name: string }[];
 
@@ -203,34 +201,34 @@ export function SetupConversation({ initialDraft, exercises }: { initialDraft: N
 
   if (done) {
     return (
-      <Card className="p-6">
-        <p className="text-lg font-bold text-slate-900">Saved. Your programme comes next.</p>
-        <p className="mt-1 text-sm text-slate-600">You can change any answer in Settings → Your training needs.</p>
-        <Button
-          size="lg"
-          className="mt-4 w-full"
+      <div className="-m-4 min-h-screen bg-indigo-950 p-6 text-white sm:m-0 sm:rounded-3xl">
+        <p className="text-lg font-bold text-white">Saved. Your programme comes next.</p>
+        <p className="mt-1 text-sm text-indigo-300">You can change any answer in Settings → Your training needs.</p>
+        <button
+          type="button"
+          className="mt-4 w-full rounded-xl bg-gradient-to-r from-amber-400 to-rose-400 px-6 py-4 text-base font-bold text-indigo-950"
           onClick={() => {
             router.refresh();
             router.push("/programme/review");
           }}
         >
           Review your programme
-        </Button>
-      </Card>
+        </button>
+      </div>
     );
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between text-xs text-slate-500">
+    <div className="-m-4 flex min-h-screen flex-col gap-4 bg-indigo-950 p-6 text-white sm:m-0 sm:rounded-3xl">
+      <div className="flex items-center justify-between text-xs text-indigo-300">
         <span>{progress ? `Question ${progress.number} of ${progress.of}` : step.kind === "summary" ? "Nearly done" : ""}</span>
         <button type="button" onClick={notNow} className="font-semibold underline underline-offset-2">
           Not now
         </button>
       </div>
 
-      <Card className="p-5">
-        <p className="text-lg font-bold text-slate-900">
+      <div className="rounded-2xl border border-indigo-700 bg-indigo-900 p-5">
+        <p className="text-lg font-bold text-white">
           {stepId === "experience" ? experienceMessage(answers) : STEP_QUESTIONS[stepId]}
         </p>
 
@@ -248,16 +246,16 @@ export function SetupConversation({ initialDraft, exercises }: { initialDraft: N
         </div>
 
         {stepId === "summary" && (
-          <ul className="flex flex-col divide-y divide-slate-100">
+          <ul className="flex flex-col divide-y divide-indigo-800">
             {applicableSteps(answers)
               .filter((s) => s.field !== undefined)
               .map((s) => (
                 <li key={s.id} className="flex items-start justify-between gap-3 py-2 text-sm">
                   <span>
-                    <span className="block text-xs text-slate-500">{STEP_NAMES[s.id]}</span>
-                    <span className="text-slate-900">{describeAnswer(s.id, answers, exercises, unit)}</span>
+                    <span className="block text-xs text-indigo-300">{STEP_NAMES[s.id]}</span>
+                    <span className="text-white">{describeAnswer(s.id, answers, exercises, unit)}</span>
                   </span>
-                  <button type="button" onClick={() => change(s.id)} className="shrink-0 text-xs font-semibold underline underline-offset-2">
+                  <button type="button" onClick={() => change(s.id)} className="shrink-0 text-xs font-semibold text-indigo-200 underline underline-offset-2">
                     Change
                   </button>
                 </li>
@@ -268,7 +266,7 @@ export function SetupConversation({ initialDraft, exercises }: { initialDraft: N
         {issues.map((issue) => {
           const target = stepForField(issue.field);
           return (
-            <p key={`${issue.field}-${issue.message}`} role="alert" className="mt-3 text-sm font-medium text-red-600">
+            <p key={`${issue.field}-${issue.message}`} role="alert" className="mt-3 text-sm font-medium text-rose-300">
               {stepId === "summary" && target ? `${STEP_NAMES[target]}: ` : ""}
               {issue.message}
               {stepId === "summary" && target && (
@@ -281,18 +279,23 @@ export function SetupConversation({ initialDraft, exercises }: { initialDraft: N
         })}
 
         {stepId === "summary" && (
-          <Button size="lg" className="mt-4 w-full" disabled={finishing} onClick={save}>
+          <button
+            type="button"
+            disabled={finishing}
+            onClick={save}
+            className="mt-4 w-full rounded-xl bg-gradient-to-r from-amber-400 to-rose-400 px-6 py-4 text-base font-bold text-indigo-950 disabled:opacity-50"
+          >
             {finishing ? "Saving…" : "Save"}
-          </Button>
+          </button>
         )}
-      </Card>
+      </div>
 
       {stepId !== "goal" && (
-        <button type="button" onClick={goBack} className="self-start text-sm font-semibold text-slate-600 underline underline-offset-2">
+        <button type="button" onClick={goBack} className="self-start text-sm font-semibold text-indigo-200 underline underline-offset-2">
           Back
         </button>
       )}
-      {saveNote && <p className="text-xs text-amber-700">{saveNote}</p>}
+      {saveNote && <p className="text-xs text-amber-300">{saveNote}</p>}
     </div>
   );
 }
@@ -322,16 +325,20 @@ function StepInput({
 }) {
   const step = conversationStep(stepId);
   const skip = optional ? (
-    <button type="button" onClick={onSkip} className="mt-3 text-sm font-semibold text-slate-600 underline underline-offset-2">
+    <button type="button" onClick={onSkip} className="mt-3 text-sm font-semibold text-indigo-300 underline underline-offset-2">
       Skip
     </button>
   ) : null;
 
   if (step.kind === "result") {
     return (
-      <Button className="w-full" onClick={() => onAnswer(answers)}>
+      <button
+        type="button"
+        onClick={() => onAnswer(answers)}
+        className="w-full rounded-xl bg-gradient-to-r from-amber-400 to-rose-400 px-6 py-4 text-base font-bold text-indigo-950"
+      >
         Carry on
-      </Button>
+      </button>
     );
   }
 
@@ -346,8 +353,8 @@ function StepInput({
             type="button"
             aria-pressed={current === value}
             onClick={() => onAnswer({ ...answers, [field]: value })}
-            className={`rounded-lg border px-3 py-3 text-left text-sm font-semibold ${
-              current === value ? "border-accent-600 bg-accent-50 text-accent-700" : "border-slate-200 text-slate-800"
+            className={`rounded-lg px-3 py-3 text-left text-sm font-semibold ${
+              current === value ? "bg-white text-indigo-950" : "bg-indigo-800 text-white"
             }`}
           >
             {label}
@@ -370,7 +377,7 @@ function StepInput({
 
 function Tick({ label, checked, onChange }: { label: string; checked: boolean; onChange: () => void }) {
   return (
-    <label className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-800">
+    <label className="flex items-center gap-2 rounded-lg bg-indigo-800 px-3 py-2 text-sm text-white">
       <input type="checkbox" checked={checked} onChange={onChange} />
       {label}
     </label>
@@ -398,9 +405,13 @@ function MultiInput({
       {options.map(([value, label]) => (
         <Tick key={value} label={label} checked={picked.includes(value)} onChange={() => setPicked(toggle(picked, value))} />
       ))}
-      <Button className="mt-3 w-full" onClick={() => onAnswer({ ...answers, [isEquipment ? "equipment" : "limitations"]: picked })}>
+      <button
+        type="button"
+        onClick={() => onAnswer({ ...answers, [isEquipment ? "equipment" : "limitations"]: picked })}
+        className="mt-3 w-full rounded-xl bg-gradient-to-r from-amber-400 to-rose-400 px-6 py-4 text-base font-bold text-indigo-950"
+      >
         Done
-      </Button>
+      </button>
       {skip}
     </div>
   );
@@ -410,16 +421,20 @@ function DaysInput({ answers, onAnswer, skip }: { answers: NeedsAnswers; onAnswe
   const [picked, setPicked] = useState<Weekday[]>(answers.preferredDays ?? []);
   return (
     <div>
-      <p className="mb-2 text-xs text-slate-500">Pick {answers.daysPerWeek ?? ""} days, or skip for any days.</p>
+      <p className="mb-2 text-xs text-indigo-300">Pick {answers.daysPerWeek ?? ""} days, or skip for any days.</p>
       <div className="flex flex-wrap gap-2">
         {WEEKDAY_LABELS.map((label, i) => {
           const day = (i + 1) as Weekday;
           return <Tick key={label} label={label} checked={picked.includes(day)} onChange={() => setPicked(toggle(picked, day).sort((a, b) => a - b))} />;
         })}
       </div>
-      <Button className="mt-3 w-full" onClick={() => onAnswer({ ...answers, preferredDays: picked })}>
+      <button
+        type="button"
+        onClick={() => onAnswer({ ...answers, preferredDays: picked })}
+        className="mt-3 w-full rounded-xl bg-gradient-to-r from-amber-400 to-rose-400 px-6 py-4 text-base font-bold text-indigo-950"
+      >
         Done
-      </Button>
+      </button>
       {skip}
     </div>
   );
@@ -449,7 +464,7 @@ function DumbbellInput({
   }
   return (
     <div>
-      <label className="block text-sm font-semibold text-slate-700">
+      <label className="block text-sm font-semibold text-indigo-200">
         Heaviest dumbbell ({unit})
         <input
           type="number"
@@ -457,13 +472,17 @@ function DumbbellInput({
           step={displayWeightStep(unit)}
           value={text}
           onChange={(e) => setText(e.target.value)}
-          className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+          className="mt-1 w-full rounded-lg border border-indigo-700 bg-indigo-900 px-3 py-2 text-sm text-white"
         />
       </label>
-      {problem && <p className="mt-2 text-sm text-red-600">{problem}</p>}
-      <Button className="mt-3 w-full" onClick={done}>
+      {problem && <p className="mt-2 text-sm text-rose-300">{problem}</p>}
+      <button
+        type="button"
+        onClick={done}
+        className="mt-3 w-full rounded-xl bg-gradient-to-r from-amber-400 to-rose-400 px-6 py-4 text-base font-bold text-indigo-950"
+      >
         Done
-      </Button>
+      </button>
       {skip}
     </div>
   );
@@ -488,11 +507,15 @@ function TextInput({
         value={text}
         onChange={(e) => setText(e.target.value)}
         aria-label={field === "limitationNote" ? "Note" : "Likes and dislikes"}
-        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+        className="w-full rounded-lg border border-indigo-700 bg-indigo-900 px-3 py-2 text-sm text-white"
       />
-      <Button className="mt-3 w-full" onClick={() => onAnswer({ ...answers, [field]: text.trim() || undefined })}>
+      <button
+        type="button"
+        onClick={() => onAnswer({ ...answers, [field]: text.trim() || undefined })}
+        className="mt-3 w-full rounded-xl bg-gradient-to-r from-amber-400 to-rose-400 px-6 py-4 text-base font-bold text-indigo-950"
+      >
         Done
-      </Button>
+      </button>
       {skip}
     </div>
   );
@@ -519,9 +542,13 @@ function ExercisesInput({
   if (!open) {
     return (
       <div className="flex flex-col gap-2">
-        <Button className="w-full" onClick={() => setOpen(true)}>
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="w-full rounded-xl bg-gradient-to-r from-amber-400 to-rose-400 px-6 py-4 text-base font-bold text-indigo-950"
+        >
           Yes, pick some
-        </Button>
+        </button>
         {skip}
       </div>
     );
@@ -531,27 +558,31 @@ function ExercisesInput({
   const matches = query === "" ? exercises.filter((e) => picked.includes(e.id)) : exercises.filter((e) => e.name.toLowerCase().includes(query)).slice(0, 8);
   return (
     <div>
-      <label className="block text-sm font-semibold text-slate-700">
+      <label className="block text-sm font-semibold text-indigo-200">
         Search exercises
         <input
           type="search"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="For example, squat"
-          className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+          className="mt-1 w-full rounded-lg border border-indigo-700 bg-indigo-900 px-3 py-2 text-sm text-white placeholder-indigo-400"
         />
       </label>
       <div className="mt-2 flex flex-col gap-1">
         {matches.map((exercise) => (
           <Tick key={exercise.id} label={exercise.name} checked={picked.includes(exercise.id)} onChange={() => setPicked(toggle(picked, exercise.id))} />
         ))}
-        {query === "" && picked.length === 0 && <p className="text-xs text-slate-500">Type to find an exercise.</p>}
-        {query !== "" && matches.length === 0 && <p className="text-xs text-slate-500">No exercises match.</p>}
+        {query === "" && picked.length === 0 && <p className="text-xs text-indigo-300">Type to find an exercise.</p>}
+        {query !== "" && matches.length === 0 && <p className="text-xs text-indigo-300">No exercises match.</p>}
       </div>
-      <p className="mt-2 text-xs text-slate-500">{picked.length} chosen</p>
-      <Button className="mt-3 w-full" onClick={() => onAnswer({ ...answers, [field]: picked })}>
+      <p className="mt-2 text-xs text-indigo-300">{picked.length} chosen</p>
+      <button
+        type="button"
+        onClick={() => onAnswer({ ...answers, [field]: picked })}
+        className="mt-3 w-full rounded-xl bg-gradient-to-r from-amber-400 to-rose-400 px-6 py-4 text-base font-bold text-indigo-950"
+      >
         Done
-      </Button>
+      </button>
       {skip}
     </div>
   );
