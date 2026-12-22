@@ -378,9 +378,11 @@ export const useStrengthStore = create<StrengthAppState>((set, get) => {
     // (see persistAndTrack above).
     // The rotation moves on once a set was logged (D-011); otherwise the same session is offered again.
     // Once it has moved on here, a page still holding an older suggestion can't move it back.
+    // A standalone workout (S-023, started from the Workouts tab) isn't part of any rotation, so it
+    // never auto-advances to a "next" session here — finishing one just offers the same one again.
     startNewWorkout: () =>
       set((state) => {
-        const advanced = hasLoggedSet(state.session);
+        const advanced = !state.standalone && hasLoggedSet(state.session);
         const sessionId = advanced ? nextStrengthSessionId(state.programme, state.sessionId) : state.sessionId;
         // Only a finished, non-light-day session counts as "last time" (§6.6: a light day never seeds a future nudge either).
         const finished =

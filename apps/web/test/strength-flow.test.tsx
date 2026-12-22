@@ -250,6 +250,18 @@ describe("Starting a built-in session from the Workouts tab (S-023)", () => {
 
     expect(persistWorkoutSnapshot).toHaveBeenLastCalledWith(expect.objectContaining({ workoutName: "Deadlift and shoulders" }));
   });
+
+  it("doesn't auto-advance to a different built-in workout once you've logged a set and tapped Done — it's not part of any rotation", async () => {
+    const user = userEvent.setup();
+    render(<StrengthScreen currentWeights={{}} programme={STRENGTH_PROGRAMME} forceSessionId="monday" />);
+    await startSession(user);
+    await user.click(within(squatsCard()).getByRole("button", { name: "Complete set 1" }));
+    await user.click(screen.getByRole("button", { name: /finish workout/i }));
+    await user.click(screen.getByRole("button", { name: /done/i }));
+
+    expect(screen.getByRole("heading", { name: "Squat and push", level: 1 })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Wednesday" })).not.toBeInTheDocument();
+  });
 });
 
 describe("The rotation (D-011)", () => {
