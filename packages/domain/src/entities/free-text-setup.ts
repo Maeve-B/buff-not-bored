@@ -73,7 +73,12 @@ function findSessionMinutes(lower: string): number | undefined {
 const GOAL_PHRASES: Array<{ phrase: RegExp; goal: NeedsGoal }> = [
   { phrase: /\b(stronger|strength|strong)\b/, goal: "strength" },
   { phrase: /\b(muscle|hypertrophy|bigger|size|bulk)\b/, goal: "hypertrophy" },
-  { phrase: /\b(fitness|fit|healthy|shape|eas(e|ing) back|less bored|bored)\b/, goal: "general_fitness" },
+  {
+    // No specific goal named: whole/full body, or asking us to pick for you — general fitness.
+    phrase:
+      /\b(fitness|fit|healthy|shape|eas(e|ing) back|less bored|bored|whole body|full body|suggest something|something for me|you (choose|decide|pick)|whatever (works|you think|is best))\b/,
+    goal: "general_fitness",
+  },
 ];
 
 const EMPHASIS_PHRASES: Array<{ phrase: RegExp; emphasis: Emphasis }> = [

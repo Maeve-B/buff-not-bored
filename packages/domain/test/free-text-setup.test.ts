@@ -39,6 +39,15 @@ describe("parseFreeTextSetup (the setup chat's own text reader, §5.14 Phase 1 s
     expect(parseFreeTextSetup("easing back in after a break").answers.goal).toBe("general_fitness");
   });
 
+  it("reads 'whole body' / 'full body' and 'suggest something for me' as general fitness, not nothing", () => {
+    const result = parseFreeTextSetup("I want to work my whole body, suggest something for me");
+    expect(result.answers.goal).toBe("general_fitness");
+    expect(result.understood.find((u) => u.field === "goal")?.summary).toBe("Goal: General fitness");
+    expect(parseFreeTextSetup("give me a full body workout").answers.goal).toBe("general_fitness");
+    expect(parseFreeTextSetup("whatever you think is best").answers.goal).toBe("general_fitness");
+    expect(parseFreeTextSetup("you decide for me").answers.goal).toBe("general_fitness");
+  });
+
   it("recognises several equipment items in one sentence", () => {
     const { answers } = parseFreeTextSetup("I've got a barbell, a bench and a pull-up bar");
     expect(answers.equipment).toEqual(["barbell", "bench", "pull_up_bar"]);

@@ -195,7 +195,7 @@ _Spec §5.1, §5.2, §6.6, §12 Phase 1 items 9, 10 and 13; decision 9 (D-018). 
 - Notes: the Programmes tab still shows the same old placeholder plan — untouched here, out of scope for this slice (see Discovered).
 - Done when: Home's programme card always matches what Strength actually runs; a brand-new user sees a goal/days starting screen instead of being dropped straight into the full question-by-question setup.
 
-### S-021 · The setup chat: "Or say it your way" — status: done (PR pending)
+### S-021 · The setup chat: "Or say it your way" — status: done (PR #36, merged)
 - Epic: R-01 (item 11, scoped down) · Spec: §5.14 Phase 1, §6.1
 - Screens: Start screen (free-text box + "here's what we caught" confirmation), feeding into the existing setup conversation (S-015)
 - Design-first: yes (onboarding). Working skeleton, restyled to match the *visual look* of Maeve's screenshot (dark sky hero with a line figure, dark filled pills, dark text box, full-width orange button), scoped to this one screen only — the choices themselves keep the app's own programme names, per Maeve's "plug in the names of our programs" note, not the screenshot's own wording.
@@ -205,6 +205,7 @@ _Spec §5.1, §5.2, §6.6, §12 Phase 1 items 9, 10 and 13; decision 9 (D-018). 
 - Notes: 5 days a week isn't offered — the book supports higher frequencies with a split (upper/lower), which the generator doesn't build yet (that's R-02). Flagged for Maeve in the review note rather than decided unilaterally.
 - Notes: the dark restyle covers only this screen; the existing question-by-question conversation it leads into (S-015) keeps its current plain look — flagged in the review note as a bigger, separate job if Maeve wants it carried through.
 - Done when: typing free text on the Start screen shows what was understood, and continuing lands you in the existing setup conversation with those answers pre-filled, never saved without your confirmation.
+- Fix (2026-12-22, reported via "it keeps getting stuck"): "Build a new programme" (once you already have one) never actually handed off to the setup questions — the route always showed the Start screen, ignoring the draft it had just created, so the button stayed stuck on "Starting…" forever. Fixed by having that route check for the draft itself (D-033). Also fixed the free-text reader not recognising ordinary phrasing like "I want to work my whole body, suggest something for me" (now read as general fitness, shown for confirmation), and added a safety-net on the Start screen's button so it can't get stuck indefinitely if a page ever fails to load for any other reason.
 
 ## Discovered (untriaged)
 - The rule checker's "core" coverage gap fires at both session and weekly scope for the same reason (no compound core exercise exists yet) — S-013's review screen should group explained gaps by pattern before showing them, not list each scope's copy of the same gap (from S-010, see `programme-checker.ts`'s doc comment and D-023).

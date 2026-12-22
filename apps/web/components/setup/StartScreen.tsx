@@ -30,7 +30,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   MAX_DAYS_PER_WEEK,
   MIN_DAYS_PER_WEEK,
@@ -83,6 +83,9 @@ export function StartScreen({ exercises = [], backHref }: { exercises?: LibraryE
   const [understood, setUnderstood] = useState<ReturnType<typeof parseFreeTextSetup> | undefined>(undefined);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState(false);
+  const stuckTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  useEffect(() => () => clearTimeout(stuckTimer.current), []);
 
   const isGoal = choice !== undefined && choice !== "circuit";
 
@@ -103,6 +106,14 @@ export function StartScreen({ exercises = [], backHref }: { exercises?: LibraryE
       const result = await saveConversationDraft({ answers, stepId, answered, paused: false });
       if (result.ok) {
         router.refresh();
+        // router.refresh() swaps this screen out once the next page has
+        // loaded. If that hasn't happened shortly, don't leave you stuck on
+        // "Starting…" with no way forward — let you try again.
+        clearTimeout(stuckTimer.current);
+        stuckTimer.current = setTimeout(() => {
+          setStarting(false);
+          setError(true);
+        }, 6000);
         return;
       }
     } catch {
