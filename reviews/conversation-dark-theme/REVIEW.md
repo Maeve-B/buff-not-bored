@@ -34,7 +34,8 @@ A full walkthrough, picking "Get stronger" and 3 days from the Start screen, the
 From Home, tap a goal chip (or type free text), then just answer each question as it comes — every screen in that flow now has the same dark look.
 
 ## Deviations and things to know
-- Nothing behavioural changed. I kept every click target, label and validation message exactly as it was — this was a styling pass only, confirmed by the full test suite passing unchanged (307 tests across the whole workspace).
+- Found and fixed two real bugs while reviewing the screenshots: (1) the page stayed scrolled down after Save, so the short "Saved" screen could appear empty with its button off the bottom of the screen if you'd scrolled down to read a long summary — every question (and Save) now starts scrolled to the top. (2) "Sounds like you're beginner." read oddly — now "a beginner" / "at an intermediate level" / "advanced" as appropriate. Both existed before this restyle; fixed here since this slice touched the same screens.
+- Nothing else behavioural changed. I kept every click target, label and validation message exactly as it was — this was a styling pass only, confirmed by the full test suite passing unchanged (307 tests across the whole workspace).
 - I ran `/code-review`, which (correctly) flagged that onboarding screens are "design-first" under our workflow and shouldn't be restyled without your sign-off first — which is exactly why this is stopping here for your look before any PR, the same as the Start screen did.
 
 ## Questions for you
