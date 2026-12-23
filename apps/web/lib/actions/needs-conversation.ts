@@ -23,7 +23,7 @@ import {
   type SessionMinutesRecommendation,
   type StepId,
 } from "@buff-not-bored/domain";
-import { pregnancyBlocks } from "./programme-review";
+import { pregnancyBlocks } from "@/lib/pregnancy";
 
 const LIBRARY_IDS: ReadonlySet<string> = new Set(EXERCISES.map((exercise) => exercise.id));
 

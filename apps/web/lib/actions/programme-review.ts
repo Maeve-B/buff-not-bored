@@ -8,22 +8,11 @@
  */
 
 import { acceptProgramme, getNeedsProfile } from "@buff-not-bored/db";
-import { checkProgramme, EXERCISES, generateProgramme, getSwapCandidates, swapProgrammeSlot, type NeedsProfile, type PresetProgramme } from "@buff-not-bored/domain";
+import { checkProgramme, EXERCISES, generateProgramme, getSwapCandidates, swapProgrammeSlot, type PresetProgramme } from "@buff-not-bored/domain";
 import { revalidatePath } from "next/cache";
-import { PREGNANCY_ADVICE } from "@/lib/needs-labels";
+import { pregnancyBlocks } from "@/lib/pregnancy";
 
 type ReviewResult = { ok: true; programme: PresetProgramme } | { ok: false; error: string };
-
-/**
- * Pregnant or post-natal (2026-12-23, coordinator relaying Maeve): recorded
- * on the profile, never acted on here — nothing in the engine's rules or
- * book material covers this safely, so we point to a doctor or a qualified
- * pre/post-natal trainer instead of generating. Changing the answer back
- * lifts this on its own, since it's checked fresh every time.
- */
-export function pregnancyBlocks(profile: NeedsProfile): string | undefined {
-  return profile.pregnancyStatus === "pregnant" || profile.pregnancyStatus === "post_natal" ? PREGNANCY_ADVICE : undefined;
-}
 
 /**
  * One slot you've swapped on the review screen (S-014), before accepting.
