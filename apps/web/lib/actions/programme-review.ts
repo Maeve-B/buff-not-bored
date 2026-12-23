@@ -21,7 +21,7 @@ type ReviewResult = { ok: true; programme: PresetProgramme } | { ok: false; erro
  * pre/post-natal trainer instead of generating. Changing the answer back
  * lifts this on its own, since it's checked fresh every time.
  */
-function pregnancyBlocks(profile: NeedsProfile): string | undefined {
+export function pregnancyBlocks(profile: NeedsProfile): string | undefined {
   return profile.pregnancyStatus === "pregnant" || profile.pregnancyStatus === "post_natal" ? PREGNANCY_ADVICE : undefined;
 }
 

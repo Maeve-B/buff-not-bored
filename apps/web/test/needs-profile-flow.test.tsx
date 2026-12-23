@@ -9,6 +9,7 @@ import { loadNeedsProfile } from "@/lib/actions/needs-profile";
 vi.mock("@/lib/actions/needs-conversation", () => ({
   saveConversationDraft: vi.fn(async () => ({ ok: true })),
   finishConversation: vi.fn(async () => ({ ok: true })),
+  recommendSessionLength: vi.fn(async () => ({ minutes: 60, reason: "Your longest planned session comes to about 60 minutes." })),
 }));
 vi.mock("@/lib/actions/needs-profile", () => ({ loadNeedsProfile: vi.fn() }));
 const refresh = vi.fn();
@@ -101,5 +102,41 @@ describe("Your fitness profile in Settings (2026-12-22, replaces 'Your training 
     await user.click(screen.getAllByRole("button", { name: "Change" })[4]!); // trainingDuration
     await user.click(screen.getByRole("button", { name: "A year or more" }));
     expect(screen.getByRole("button", { name: "Save" })).toBeInTheDocument();
+  });
+
+  it("opens 'where do you train?' already mapped to the closest choice, without losing your existing equipment (2026-12-23)", async () => {
+    vi.mocked(loadNeedsProfile).mockResolvedValue({ ...savedProfile, equipment: ["cable", "machine", "dumbbells"] });
+    const user = userEvent.setup();
+    render(await NeedsPage());
+
+    await user.click(screen.getAllByRole("button", { name: "Change" })[7]!); // equipment
+    expect(screen.getByRole("button", { name: "Gym" })).toHaveAttribute("aria-pressed", "true");
+
+    // Re-tapping Gym (same as any other single-choice question) keeps every equipment item, not just a fresh list.
+    await user.click(screen.getByRole("button", { name: "Gym" }));
+    expect(screen.getByText("Gym (fully equipped)")).toBeInTheDocument();
+  });
+
+  it("opens the home equipment checklist with your existing items already ticked, squat rack meaning rack and barbell", async () => {
+    vi.mocked(loadNeedsProfile).mockResolvedValue({ ...savedProfile, equipment: ["rack", "barbell", "dumbbells", "bodyweight"] });
+    const user = userEvent.setup();
+    render(await NeedsPage());
+
+    await user.click(screen.getAllByRole("button", { name: "Change" })[7]!); // equipment
+    expect(screen.getByRole("checkbox", { name: "Squat rack" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Dumbbells" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Kettlebell" })).not.toBeChecked();
+  });
+
+  it("doesn't drop a barbell you have with no rack, just confirming the checklist as-is (/code-review, 2026-12-23)", async () => {
+    vi.mocked(loadNeedsProfile).mockResolvedValue({ ...savedProfile, equipment: ["barbell", "dumbbells", "bodyweight"] });
+    const user = userEvent.setup();
+    render(await NeedsPage());
+
+    await user.click(screen.getAllByRole("button", { name: "Change" })[7]!); // equipment
+    expect(screen.getByRole("checkbox", { name: "Squat rack" })).not.toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Barbell" })).toBeChecked();
+    await user.click(screen.getByRole("button", { name: "Done" }));
+    expect(screen.getByText(/Barbell/)).toBeInTheDocument(); // still on the summary line, not silently dropped
   });
 });

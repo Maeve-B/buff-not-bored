@@ -76,7 +76,6 @@ export const STEP_IDS = [
   "likesDislikes",
   "emphasis",
   "daysPerWeek",
-  "preferredDays",
   "sessionMinutes",
   "summary",
 ] as const;
@@ -93,8 +92,10 @@ const STEPS: Record<StepId, ConversationStep> = {
   trainingKind: { id: "trainingKind", kind: "single", field: "trainingKind", optional: false, section: "profile" },
   techniqueConfidence: { id: "techniqueConfidence", kind: "single", field: "techniqueConfidence", optional: false, section: "profile" },
   experience: { id: "experience", kind: "result", optional: false, section: "profile" },
-  daysPerWeek: { id: "daysPerWeek", kind: "single", field: "daysPerWeek", optional: false, section: "programme" },
-  preferredDays: { id: "preferredDays", kind: "days", field: "preferredDays", optional: true, section: "programme" },
+  // Combined (2026-12-23, coordinator: "Combining the days questions is right to
+  // do now"): one question, either tick the specific days you'll train (which
+  // also sets how many) or just say how many if it doesn't matter which.
+  daysPerWeek: { id: "daysPerWeek", kind: "days", field: "daysPerWeek", optional: false, section: "programme" },
   sessionMinutes: { id: "sessionMinutes", kind: "single", field: "sessionMinutes", optional: false, section: "programme" },
   equipment: { id: "equipment", kind: "multi", field: "equipment", optional: false, section: "profile" },
   heaviestDumbbell: { id: "heaviestDumbbell", kind: "number", field: "heaviestDumbbellKg", optional: true, section: "profile" },
@@ -121,7 +122,6 @@ const SKIPPED_VALUE: Partial<Record<StepId, Partial<NeedsAnswers>>> = {
   age: { age: undefined },
   gender: { gender: undefined },
   pregnancyStatus: { pregnancyStatus: "none" },
-  preferredDays: { preferredDays: [] },
   heaviestDumbbell: { heaviestDumbbellKg: undefined },
   limitations: { limitations: [] },
   limitationNote: { limitationNote: undefined },
@@ -261,7 +261,11 @@ export function checkStepAnswer(id: StepId, answers: NeedsAnswers, exerciseIds: 
   if (unanswered && !STEPS[id].optional) {
     return [{ field, message: id === "equipment" ? "Tick the equipment you have, or bodyweight." : "Choose an answer to carry on." }];
   }
-  return checkNeedsProfile(withStandIns(answers), exerciseIds).filter((issue) => issue.field === field);
+  // The combined days question (2026-12-23) answers daysPerWeek and preferredDays
+  // together, so a problem with either shows on this one question.
+  return checkNeedsProfile(withStandIns(answers), exerciseIds).filter(
+    (issue) => issue.field === field || (id === "daysPerWeek" && issue.field === "preferredDays"),
+  );
 }
 
 /**
@@ -294,6 +298,9 @@ export function profileFromAnswers(
 
 /** The question a problem with `field` belongs to, for "change" links from the summary. */
 export function stepForField(field: keyof NeedsProfile): StepId | undefined {
+  // preferredDays no longer has a question of its own — it's answered together
+  // with daysPerWeek on the combined days question (2026-12-23).
+  if (field === "preferredDays") return "daysPerWeek";
   return STEP_IDS.find((id) => STEPS[id].field === field);
 }
 

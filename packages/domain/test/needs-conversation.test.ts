@@ -56,7 +56,6 @@ describe("the setup conversation (S-015, one question at a time)", () => {
       "likesDislikes",
       "emphasis",
       "daysPerWeek",
-      "preferredDays",
       "sessionMinutes",
       "summary",
     ]);
@@ -77,10 +76,10 @@ describe("the setup conversation (S-015, one question at a time)", () => {
   });
 
   it("counts real questions for progress, not the experience result or summary", () => {
-    expect(questionProgress("goal", {})).toEqual({ number: 1, of: 17 });
-    expect(questionProgress("daysPerWeek", {})).toEqual({ number: 15, of: 17 });
+    expect(questionProgress("goal", {})).toEqual({ number: 1, of: 16 });
+    expect(questionProgress("daysPerWeek", {})).toEqual({ number: 15, of: 16 });
     expect(questionProgress("experience", {})).toBeUndefined();
-    expect(questionProgress("heaviestDumbbell", { equipment: ["dumbbells"] })).toEqual({ number: 10, of: 18 });
+    expect(questionProgress("heaviestDumbbell", { equipment: ["dumbbells"] })).toEqual({ number: 10, of: 17 });
   });
 
   it("tells you your experience level after the three experience questions", () => {
@@ -91,7 +90,7 @@ describe("the setup conversation (S-015, one question at a time)", () => {
   it("checks each answer on its own, with the profile's plain-language rules", () => {
     expect(checkStepAnswer("goal", {}, LIBRARY)).toEqual([{ field: "goal", message: "Choose an answer to carry on." }]);
     expect(checkStepAnswer("goal", { goal: "strength" }, LIBRARY)).toEqual([]);
-    expect(checkStepAnswer("preferredDays", { daysPerWeek: 3, preferredDays: [1, 3] }, LIBRARY)).toEqual([
+    expect(checkStepAnswer("daysPerWeek", { daysPerWeek: 3, preferredDays: [1, 3] }, LIBRARY)).toEqual([
       { field: "preferredDays", message: "Pick 3 preferred days to match your days a week, or none." },
     ]);
     expect(checkStepAnswer("equipment", { equipment: [] }, LIBRARY)[0]?.message).toMatch(/Tick the equipment/);
@@ -99,9 +98,11 @@ describe("the setup conversation (S-015, one question at a time)", () => {
   });
 
   it("lets you skip optional questions only", () => {
-    expect(skipStep("preferredDays", { daysPerWeek: 3, preferredDays: [1] })).toMatchObject({ preferredDays: [] });
     expect(skipStep("limitations", {})).toMatchObject({ limitations: [] });
     expect(() => skipStep("goal", {})).toThrow(/can't be skipped/);
+    // The combined days question is required (2026-12-23) — unlike preferredDays
+    // before it, which was its own, skippable question.
+    expect(() => skipStep("daysPerWeek", {})).toThrow(/can't be skipped/);
   });
 
   it("builds the finished profile, or says which questions still need an answer", () => {
@@ -141,8 +142,8 @@ describe("after the summary, and coming back (S-015 review fixes)", () => {
   });
 
   it("says where you stopped, without calling an early pause 'nearly done'", () => {
-    expect(resumePoint("goal", {})).toEqual({ number: 1, of: 17 });
-    expect(resumePoint("experience", {})).toEqual({ number: 9, of: 17 });
+    expect(resumePoint("goal", {})).toEqual({ number: 1, of: 16 });
+    expect(resumePoint("experience", {})).toEqual({ number: 9, of: 16 });
     expect(resumePoint("summary", answered)).toBe("nearly_done");
   });
 
@@ -170,7 +171,7 @@ describe("building a new programme from a saved profile (2026-12-22, Maeve)", ()
   });
 
   it("goes straight from goal to the rest of the programme questions, skipping the profile entirely", () => {
-    expect(programmeUniverse(savedProfile)).toEqual(["goal", "emphasis", "daysPerWeek", "preferredDays", "sessionMinutes", "summary"]);
+    expect(programmeUniverse(savedProfile)).toEqual(["goal", "emphasis", "daysPerWeek", "sessionMinutes", "summary"]);
   });
 
   it("asks a missing profile question and its result screen right after goal, before the rest of the programme questions", () => {
@@ -182,7 +183,6 @@ describe("building a new programme from a saved profile (2026-12-22, Maeve)", ()
       "experience",
       "emphasis",
       "daysPerWeek",
-      "preferredDays",
       "sessionMinutes",
       "summary",
     ]);

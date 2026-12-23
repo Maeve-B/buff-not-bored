@@ -38,9 +38,12 @@ import {
   toDisplayWeight,
   TRAINING_DURATIONS,
   TRAINING_KINDS,
+  type GymEquipment,
+  type JointStressTag,
   type NeedsAnswers,
   type NeedsConversationDraft,
   type NeedsProfileIssue,
+  type SessionMinutesRecommendation,
   type StepId,
   type StepKind,
   type TrainingStatus,
@@ -48,7 +51,7 @@ import {
 } from "@buff-not-bored/domain";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { finishConversation, saveConversationDraft } from "@/lib/actions/needs-conversation";
+import { finishConversation, recommendSessionLength, saveConversationDraft } from "@/lib/actions/needs-conversation";
 import { STEP_NAMES, STEP_QUESTIONS } from "@/lib/needs-conversation-copy";
 import {
   DURATION_LABELS,
@@ -121,14 +124,16 @@ function describeAnswer(id: StepId, answers: NeedsAnswers, exercises: Exercises,
       return answers.trainingKind ? KIND_LABELS[answers.trainingKind] : "—";
     case "techniqueConfidence":
       return answers.techniqueConfidence ? TECHNIQUE_LABELS[answers.techniqueConfidence] : "—";
-    case "daysPerWeek":
-      return answers.daysPerWeek ? `${answers.daysPerWeek} days` : "—";
-    case "preferredDays":
-      return answers.preferredDays?.length ? answers.preferredDays.map((d) => WEEKDAY_LABELS[d - 1]).join(", ") : "Any days";
+    case "daysPerWeek": {
+      if (!answers.daysPerWeek) return "—";
+      const specific = answers.preferredDays?.length ? ` (${answers.preferredDays.map((d) => WEEKDAY_LABELS[d - 1]).join(", ")})` : "";
+      return `${answers.daysPerWeek} days${specific}`;
+    }
     case "sessionMinutes":
       return answers.sessionMinutes ? `${answers.sessionMinutes} minutes` : "—";
     case "equipment":
-      return answers.equipment?.map((x) => EQUIPMENT_LABELS[x]).join(", ") || "—";
+      if (!answers.equipment?.length) return "—";
+      return GYM_EQUIPMENT.every((item) => answers.equipment!.includes(item)) ? "Gym (fully equipped)" : answers.equipment.map((x) => EQUIPMENT_LABELS[x]).join(", ");
     case "heaviestDumbbell":
       return answers.heaviestDumbbellKg !== undefined ? `${toDisplayWeight(answers.heaviestDumbbellKg, unit)}${unit}` : "Not given";
     case "limitations":
@@ -522,6 +527,8 @@ function StepInput({
     );
   }
 
+  if (step.kind === "single" && stepId === "sessionMinutes") return <SessionMinutesInput answers={answers} onAnswer={onAnswer} skip={skip} />;
+
   if (step.kind === "single") {
     const field = step.field!;
     const current = answers[field];
@@ -545,7 +552,8 @@ function StepInput({
     );
   }
 
-  if (step.kind === "multi") return <MultiInput stepId={stepId} answers={answers} onAnswer={onAnswer} skip={skip} />;
+  if (step.kind === "multi" && stepId === "equipment") return <EquipmentInput answers={answers} onAnswer={onAnswer} skip={skip} />;
+  if (step.kind === "multi") return <MultiInput answers={answers} onAnswer={onAnswer} skip={skip} />;
   if (step.kind === "days") return <DaysInput answers={answers} onAnswer={onAnswer} skip={skip} />;
   if (step.kind === "number") {
     return stepId === "age" ? <AgeInput answers={answers} onAnswer={onAnswer} skip={skip} /> : <DumbbellInput answers={answers} unit={unit} onAnswer={onAnswer} skip={skip} />;
@@ -557,37 +565,25 @@ function StepInput({
   return null;
 }
 
-function Tick({ label, checked, onChange }: { label: string; checked: boolean; onChange: () => void }) {
+function Tick({ label, checked, onChange, disabled }: { label: string; checked: boolean; onChange: () => void; disabled?: boolean }) {
   return (
-    <label className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-800">
-      <input type="checkbox" checked={checked} onChange={onChange} />
+    <label className={`flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-800 ${disabled ? "opacity-50" : ""}`}>
+      <input type="checkbox" checked={checked} onChange={onChange} disabled={disabled} />
       {label}
     </label>
   );
 }
 
-function MultiInput({
-  stepId,
-  answers,
-  onAnswer,
-  skip,
-}: {
-  stepId: StepId;
-  answers: NeedsAnswers;
-  onAnswer: (next: NeedsAnswers) => void;
-  skip: React.ReactNode;
-}) {
-  const isEquipment = stepId === "equipment";
-  const [picked, setPicked] = useState<string[]>((isEquipment ? answers.equipment : answers.limitations) ?? []);
-  const options = isEquipment
-    ? GYM_EQUIPMENT.map((v) => [v, EQUIPMENT_LABELS[v]] as const)
-    : JOINT_STRESS_TAGS.map((v) => [v, LIMITATION_LABELS[v]] as const);
+/** Limitations only — equipment has its own `EquipmentInput` (2026-12-23). */
+function MultiInput({ answers, onAnswer, skip }: { answers: NeedsAnswers; onAnswer: (next: NeedsAnswers) => void; skip: React.ReactNode }) {
+  const [picked, setPicked] = useState<JointStressTag[]>(answers.limitations ?? []);
+  const options = JOINT_STRESS_TAGS.map((v) => [v, LIMITATION_LABELS[v]] as const);
   return (
     <div className="flex flex-col gap-1">
       {options.map(([value, label]) => (
         <Tick key={value} label={label} checked={picked.includes(value)} onChange={() => setPicked(toggle(picked, value))} />
       ))}
-      <Button className="mt-3 w-full" onClick={() => onAnswer({ ...answers, [isEquipment ? "equipment" : "limitations"]: picked })}>
+      <Button className="mt-3 w-full" onClick={() => onAnswer({ ...answers, limitations: picked })}>
         Done
       </Button>
       {skip}
@@ -595,20 +591,192 @@ function MultiInput({
   );
 }
 
+/**
+ * "Where do you train?" (2026-12-23, coordinator relaying Maeve's red
+ * post-it): a fully-equipped gym skips the checklist entirely (every
+ * `GymEquipment` value); at home shows a short, real list — squat rack
+ * (which means rack *and* barbell), dumbbells, kettlebell, bench, pull-up
+ * bar, resistance bands. Bodyweight is never a tick: it's always added,
+ * since it's always available, and choosing nothing at home means
+ * bodyweight-only. Never fills in equipment someone didn't actually pick —
+ * a selection the library can't fully serve shows up as the generator's
+ * own "explained gap" wording, not a silently completed checklist.
+ */
+const HOME_EQUIPMENT_OPTIONS: ReadonlyArray<{ key: GymEquipment; equipment: readonly GymEquipment[] }> = [
+  { key: "rack", equipment: ["rack", "barbell"] },
+  // A separate tick for a barbell with no rack (/code-review, 2026-12-23) — without
+  // this, someone with just a bar and plates had no way to say so, and reopening
+  // their saved profile (which correctly shows Squat rack unticked) and tapping
+  // Done would otherwise drop the barbell they already had on file.
+  { key: "barbell", equipment: ["barbell"] },
+  { key: "dumbbells", equipment: ["dumbbells"] },
+  { key: "kettlebell", equipment: ["kettlebell"] },
+  { key: "bench", equipment: ["bench"] },
+  { key: "pull_up_bar", equipment: ["pull_up_bar"] },
+  { key: "band", equipment: ["band"] },
+];
+
+/** A saved/seeded equipment list that includes gym-only kit reads as "Gym" — existing profiles map to the closest choice without losing any data. */
+function looksLikeGym(equipment: readonly GymEquipment[] | undefined): boolean {
+  return (equipment ?? []).some((item) => item === "cable" || item === "machine");
+}
+
+function EquipmentInput({ answers, onAnswer, skip }: { answers: NeedsAnswers; onAnswer: (next: NeedsAnswers) => void; skip: React.ReactNode }) {
+  const existing = answers.equipment;
+  const [location, setLocation] = useState<"home" | "gym" | undefined>(existing === undefined ? undefined : looksLikeGym(existing) ? "gym" : "home");
+  const [picked, setPicked] = useState<GymEquipment[]>(
+    existing !== undefined && !looksLikeGym(existing) ? HOME_EQUIPMENT_OPTIONS.filter((o) => o.equipment.every((e) => existing.includes(e))).map((o) => o.key) : [],
+  );
+
+  if (location === "home") {
+    return (
+      <div className="flex flex-col gap-1">
+        <button type="button" onClick={() => setLocation(undefined)} className="mb-1 self-start text-xs font-semibold text-slate-500 underline underline-offset-2">
+          Change where you train
+        </button>
+        {HOME_EQUIPMENT_OPTIONS.map(({ key }) => (
+          <Tick key={key} label={EQUIPMENT_LABELS[key]} checked={picked.includes(key)} onChange={() => setPicked(toggle(picked, key))} />
+        ))}
+        <Button
+          className="mt-3 w-full"
+          onClick={() => {
+            const equipment = Array.from(new Set<GymEquipment>([...picked.flatMap((key) => HOME_EQUIPMENT_OPTIONS.find((o) => o.key === key)!.equipment), "bodyweight"]));
+            onAnswer({ ...answers, equipment });
+          }}
+        >
+          Done
+        </Button>
+        {skip}
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <button type="button" onClick={() => setLocation("home")} className="rounded-lg border border-slate-200 px-3 py-3 text-left text-sm font-semibold text-slate-800">
+        At home
+      </button>
+      <button
+        type="button"
+        aria-pressed={location === "gym"}
+        onClick={() => {
+          setLocation("gym");
+          onAnswer({ ...answers, equipment: [...GYM_EQUIPMENT] });
+        }}
+        className="rounded-lg border border-slate-200 px-3 py-3 text-left text-sm font-semibold text-slate-800"
+      >
+        Gym
+      </button>
+      {skip}
+    </div>
+  );
+}
+
+/**
+ * Combined "which days will you train?" (2026-12-23, coordinator: "Combining
+ * the days questions is right to do now"). Ticking specific weekdays sets
+ * both the days and how many; with none ticked, pick a plain count instead
+ * for "any days" (preferredDays stays empty, same meaning it always had).
+ */
 function DaysInput({ answers, onAnswer, skip }: { answers: NeedsAnswers; onAnswer: (next: NeedsAnswers) => void; skip: React.ReactNode }) {
   const [picked, setPicked] = useState<Weekday[]>(answers.preferredDays ?? []);
+  const [count, setCount] = useState<number | undefined>(answers.preferredDays?.length ? undefined : answers.daysPerWeek);
+  const days = picked.length > 0 ? picked.length : count;
   return (
     <div>
-      <p className="mb-2 text-xs text-slate-500">Pick {answers.daysPerWeek ?? ""} days, or skip for any days.</p>
+      <p className="mb-2 text-xs text-slate-500">Tick the days you'll train, or just say how many if it doesn't matter which.</p>
       <div className="flex flex-wrap gap-2">
         {WEEKDAY_LABELS.map((label, i) => {
           const day = (i + 1) as Weekday;
-          return <Tick key={label} label={label} checked={picked.includes(day)} onChange={() => setPicked(toggle(picked, day).sort((a, b) => a - b))} />;
+          const checked = picked.includes(day);
+          return (
+            <Tick
+              key={label}
+              label={label}
+              checked={checked}
+              disabled={!checked && picked.length >= MAX_DAYS_PER_WEEK}
+              onChange={() => setPicked(toggle(picked, day).sort((a, b) => a - b))}
+            />
+          );
         })}
       </div>
-      <Button className="mt-3 w-full" onClick={() => onAnswer({ ...answers, preferredDays: picked })}>
+      {picked.length === 0 && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {DAY_CHOICES.map((value) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={count === value}
+              onClick={() => setCount(value)}
+              className={`rounded-lg border px-3 py-2 text-sm font-semibold ${
+                count === value ? "border-accent-600 bg-accent-50 text-accent-700" : "border-slate-200 text-slate-800"
+              }`}
+            >
+              {value} days
+            </button>
+          ))}
+        </div>
+      )}
+      <Button
+        className="mt-3 w-full"
+        disabled={!days || days < MIN_DAYS_PER_WEEK || days > MAX_DAYS_PER_WEEK}
+        onClick={() => onAnswer({ ...answers, preferredDays: picked, daysPerWeek: days! })}
+      >
         Done
       </Button>
+      {skip}
+    </div>
+  );
+}
+
+/**
+ * "Recommend one for me" (2026-12-23, coordinator relaying a red post-it):
+ * works out a length from the engine's own estimate of the programme your
+ * other answers would give you, via a Server Action (session-duration.ts
+ * calls `generateProgramme`, which is domain logic — kept out of this
+ * component per the layering rule). Still just one of the buttons — tap any
+ * other length to change it.
+ */
+function SessionMinutesInput({ answers, onAnswer, skip }: { answers: NeedsAnswers; onAnswer: (next: NeedsAnswers) => void; skip: React.ReactNode }) {
+  const [recommendation, setRecommendation] = useState<SessionMinutesRecommendation | { error: string } | undefined>(undefined);
+  const [loading, setLoading] = useState(false);
+  const current = answers.sessionMinutes;
+
+  async function recommend() {
+    setLoading(true);
+    try {
+      const result = await recommendSessionLength(answers);
+      setRecommendation(result);
+      if (!("error" in result)) onAnswer({ ...answers, sessionMinutes: result.minutes });
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <button
+        type="button"
+        onClick={recommend}
+        disabled={loading}
+        className="rounded-lg border border-accent-600 bg-accent-50 px-3 py-3 text-left text-sm font-semibold text-accent-700 disabled:opacity-60"
+      >
+        {loading ? "Working it out…" : "Recommend one for me"}
+      </button>
+      {recommendation && ("error" in recommendation ? <p className="text-xs text-slate-500">{recommendation.error}</p> : <p className="text-xs text-slate-500">{recommendation.reason}</p>)}
+      {singleOptions("sessionMinutes").map(([value, label]) => (
+        <button
+          key={String(value)}
+          type="button"
+          aria-pressed={current === value}
+          onClick={() => onAnswer({ ...answers, sessionMinutes: value as number })}
+          className={`rounded-lg border px-3 py-3 text-left text-sm font-semibold ${
+            current === value ? "border-accent-600 bg-accent-50 text-accent-700" : "border-slate-200 text-slate-800"
+          }`}
+        >
+          {label}
+        </button>
+      ))}
       {skip}
     </div>
   );

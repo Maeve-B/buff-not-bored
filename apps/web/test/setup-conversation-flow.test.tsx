@@ -9,6 +9,7 @@ import { WeightUnitProvider } from "@/lib/weight-unit";
 vi.mock("@/lib/actions/needs-conversation", () => ({
   saveConversationDraft: vi.fn(async () => ({ ok: true })),
   finishConversation: vi.fn(async () => ({ ok: true })),
+  recommendSessionLength: vi.fn(async () => ({ minutes: 60, reason: "Your longest planned session comes to about 60 minutes." })),
 }));
 const refresh = vi.fn();
 const push = vi.fn();
@@ -38,7 +39,8 @@ async function answerProfile(user: User) {
   await tap(user, "Confident");
   expect(screen.getByText("Thanks! Sounds like you're advanced.")).toBeInTheDocument();
   await tap(user, "Carry on");
-  for (const item of ["Barbell", "Dumbbells"]) await tick(user, item);
+  await tap(user, "At home");
+  for (const item of ["Squat rack", "Dumbbells"]) await tick(user, item);
   await tap(user, "Done");
   await tap(user, "Skip"); // heaviest dumbbell
   await tap(user, "Skip"); // limitations
@@ -54,7 +56,6 @@ async function answerProfile(user: User) {
 async function answerAll(user: User) {
   await answerProfile(user);
   await tap(user, "Skip"); // emphasis
-  await tap(user, "3 days");
   for (const day of ["Mon", "Wed", "Fri"]) await tick(user, day);
   await tap(user, "Done");
   await tap(user, "60 minutes");
@@ -64,12 +65,12 @@ describe("The setup conversation on Home (S-015)", () => {
   it("asks one question at a time, with progress, and saves your place after each", async () => {
     const user = userEvent.setup();
     render(<SetupConversation initialDraft={undefined} exercises={exercises} />);
-    expect(screen.getByText("Question 1 of 17")).toBeInTheDocument();
+    expect(screen.getByText("Question 1 of 16")).toBeInTheDocument();
     expect(screen.getByText(/What's your main goal right now\?/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Skip" })).not.toBeInTheDocument(); // the goal isn't optional
 
     await tap(user, "Get stronger");
-    expect(screen.getByText("Question 2 of 17")).toBeInTheDocument();
+    expect(screen.getByText("Question 2 of 16")).toBeInTheDocument();
     expect(saveConversationDraft).toHaveBeenLastCalledWith({ answers: { goal: "strength" }, stepId: "name", answered: ["goal"], paused: false });
   });
 
@@ -103,19 +104,52 @@ describe("The setup conversation on Home (S-015)", () => {
     const user = userEvent.setup();
     const draft: NeedsConversationDraft = { answers: { daysPerWeek: 3 }, stepId: "equipment", answered: [], paused: false };
     render(<SetupConversation initialDraft={draft} exercises={exercises} />);
-    await tick(user, "Barbell");
+    await tap(user, "At home");
+    await tick(user, "Dumbbells");
     await tap(user, "Done");
-    expect(screen.getByText(/Anything that hurts or needs care/)).toBeInTheDocument();
+    expect(screen.getByText(/What's your heaviest dumbbell\?/)).toBeInTheDocument();
   });
 
-  it("explains a problem and stays on the question", async () => {
+  it("picking a fully-equipped gym answers equipment with everything the library knows, including dumbbells", async () => {
     const user = userEvent.setup();
-    const draft: NeedsConversationDraft = { answers: { daysPerWeek: 3 }, stepId: "preferredDays", answered: [], paused: false };
+    const draft: NeedsConversationDraft = { answers: { daysPerWeek: 3 }, stepId: "equipment", answered: [], paused: false };
+    render(<SetupConversation initialDraft={draft} exercises={exercises} />);
+    await tap(user, "Gym");
+    expect(screen.getByText(/What's your heaviest dumbbell\?/)).toBeInTheDocument();
+  });
+
+  it("ticking specific days sets how many a week too, in one combined question (2026-12-23)", async () => {
+    const user = userEvent.setup();
+    const draft: NeedsConversationDraft = { answers: {}, stepId: "daysPerWeek", answered: [], paused: false };
     render(<SetupConversation initialDraft={draft} exercises={exercises} />);
     await tick(user, "Mon");
+    await tick(user, "Wed");
+    await tick(user, "Fri");
     await tap(user, "Done");
-    expect(screen.getByRole("alert")).toHaveTextContent("Pick 3 preferred days to match your days a week, or none.");
-    expect(screen.getByText(/Which days suit you best\?/)).toBeInTheDocument();
+    expect(screen.getByText(/How long do you have for each session\?/)).toBeInTheDocument();
+  });
+
+  it("picking just a count, with no specific days ticked, leaves it flexible ('any days')", async () => {
+    const user = userEvent.setup();
+    const draft: NeedsConversationDraft = { answers: {}, stepId: "daysPerWeek", answered: [], paused: false };
+    render(<SetupConversation initialDraft={draft} exercises={exercises} />);
+    await tap(user, "4 days");
+    await tap(user, "Done");
+    expect(screen.getByText(/How long do you have for each session\?/)).toBeInTheDocument();
+  });
+
+  it("won't let you move on from the combined days question until something's picked", async () => {
+    const draft: NeedsConversationDraft = { answers: {}, stepId: "daysPerWeek", answered: [], paused: false };
+    render(<SetupConversation initialDraft={draft} exercises={exercises} />);
+    expect(screen.getByRole("button", { name: "Done" })).toBeDisabled();
+  });
+
+  it("won't let you tick a 5th day, past the most a week the engine supports (/code-review, 2026-12-23)", async () => {
+    const user = userEvent.setup();
+    const draft: NeedsConversationDraft = { answers: {}, stepId: "daysPerWeek", answered: [], paused: false };
+    render(<SetupConversation initialDraft={draft} exercises={exercises} />);
+    for (const day of ["Mon", "Tue", "Wed", "Thu"]) await tick(user, day);
+    expect(screen.getByRole("checkbox", { name: "Fri" })).toBeDisabled();
   });
 
   it("marks the moment the fitness profile ends and the programme questions begin, just once", async () => {
@@ -138,7 +172,7 @@ describe("The setup conversation on Home (S-015)", () => {
 
     expect(screen.getByText(/Here's what I've got/)).toBeInTheDocument();
     expect(screen.getByText("Lunges (Alternating)")).toBeInTheDocument();
-    expect(screen.getByText("Mon, Wed, Fri")).toBeInTheDocument();
+    expect(screen.getByText("3 days (Mon, Wed, Fri)")).toBeInTheDocument();
 
     // Change one answer and come straight back to the summary.
     await user.click(screen.getAllByRole("button", { name: "Change" })[0]!);
@@ -147,7 +181,7 @@ describe("The setup conversation on Home (S-015)", () => {
 
     await tap(user, "Save");
     expect(finishConversation).toHaveBeenCalledWith(
-      expect.objectContaining({ goal: "hypertrophy", daysPerWeek: 3, preferredDays: [1, 3, 5], avoidExerciseIds: ["lunges"], equipment: ["barbell", "dumbbells"] }),
+      expect.objectContaining({ goal: "hypertrophy", daysPerWeek: 3, preferredDays: [1, 3, 5], avoidExerciseIds: ["lunges"], equipment: ["rack", "barbell", "dumbbells", "bodyweight"] }),
       expect.anything(),
     );
     expect(await screen.findByText("Saved. Your programme comes next.")).toBeInTheDocument();
@@ -169,7 +203,7 @@ describe("The setup conversation on Home (S-015)", () => {
     const draft: NeedsConversationDraft = { answers: { goal: "strength", daysPerWeek: 2 }, stepId: "sessionMinutes", answered: ["goal"], paused: false };
     render(<SetupConversation initialDraft={draft} exercises={exercises} />);
     expect(screen.getByText(/How long do you have for each session\?/)).toBeInTheDocument();
-    expect(screen.getByText("Question 17 of 17")).toBeInTheDocument();
+    expect(screen.getByText("Question 16 of 16")).toBeInTheDocument();
   });
 
   it("goes back one question", async () => {

@@ -128,6 +128,7 @@ export {
 } from "./engine/programme-checker.js";
 
 export { generateProgramme } from "./engine/programme-generator.js";
+export { recommendSessionMinutes, estimatedSlotSeconds, type SessionMinutesRecommendation } from "./engine/session-duration.js";
 
 export { getSwapCandidates, swapProgrammeSlot, type SwapSlotResult } from "./engine/programme-swap.js";
 export { offersLightDay, painSwapsForSession, applyPainSwaps, painReportedRepeatedly, type PainSwap } from "./engine/checkin-adaptation.js";

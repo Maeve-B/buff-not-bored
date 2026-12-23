@@ -14,12 +14,16 @@ import {
   EXERCISES,
   NeedsProfileValidationError,
   profileFromAnswers,
+  recommendSessionMinutes,
   STEP_IDS,
   type NeedsAnswers,
   type NeedsConversationDraft,
+  type NeedsProfile,
   type NeedsProfileIssue,
+  type SessionMinutesRecommendation,
   type StepId,
 } from "@buff-not-bored/domain";
+import { pregnancyBlocks } from "./programme-review";
 
 const LIBRARY_IDS: ReadonlySet<string> = new Set(EXERCISES.map((exercise) => exercise.id));
 
@@ -50,6 +54,32 @@ export async function restartConversation(): Promise<void> {
   await clearNeedsConversationDraft();
 }
 
+/**
+ * "Recommend one for me" on the session-length question (2026-12-23,
+ * coordinator relaying a red post-it): derived from the engine, from the
+ * answers already given, not a new rule — see `recommendSessionMinutes`
+ * (packages/domain). Asked after everything it depends on, so by the time
+ * this step is reached the answers it needs are already there; if they
+ * somehow aren't, this reports the plain, honest fallback rather than
+ * guessing.
+ *
+ * Pregnant or post-natal (/code-review, 2026-12-23) skips generating
+ * anything here too, same as the review screen's own `pregnancyBlocks` —
+ * this is still "generate a programme and look at it", just for a number
+ * instead of the exercises, so the same advice-instead-of-generating rule
+ * applies.
+ */
+export async function recommendSessionLength(answers: NeedsAnswers): Promise<SessionMinutesRecommendation | { error: string }> {
+  if (pregnancyBlocks(answers as NeedsProfile)) {
+    return { error: "We're not generating anything while that's your answer — see the note above the pregnancy question." };
+  }
+  try {
+    return recommendSessionMinutes(answers, EXERCISES);
+  } catch {
+    return { error: "Couldn't work one out from your answers yet — pick whichever feels right." };
+  }
+}
+
 export type FinishConversationResult = { ok: true } | { ok: false; issues: NeedsProfileIssue[] } | { ok: false; error: string };
 
 /**
@@ -75,6 +105,9 @@ export type FinishConversationResult = { ok: true } | { ok: false; issues: Needs
 export async function finishConversation(answers: NeedsAnswers, universe: readonly StepId[] = STEP_IDS): Promise<FinishConversationResult> {
   const current = await getNeedsProfile();
   const askedFields = new Set(universe.map((id) => conversationStep(id).field).filter((field): field is keyof NeedsAnswers => field !== undefined));
+  // preferredDays no longer has a question of its own — it's answered together with
+  // daysPerWeek on the combined days question (2026-12-23), so it's asked whenever that is.
+  if (askedFields.has("daysPerWeek")) askedFields.add("preferredDays");
   const scopedAnswers = current
     ? (Object.fromEntries(Object.entries(answers).filter(([field]) => askedFields.has(field as keyof NeedsAnswers))) as NeedsAnswers)
     : answers;

@@ -22,7 +22,7 @@ vi.mock("@buff-not-bored/db", () => ({
   clearNeedsConversationDraft: vi.fn(async () => undefined),
 }));
 
-import { finishConversation } from "@/lib/actions/needs-conversation";
+import { finishConversation, recommendSessionLength } from "@/lib/actions/needs-conversation";
 
 const savedProfile: NeedsProfile = {
   goal: "strength",
@@ -59,7 +59,7 @@ describe("finishConversation (2026-12-23, /code-review)", () => {
   });
 
   it("still saves an answer this run genuinely asked, even if it matches what the profile already had seeded", async () => {
-    const universe: readonly (typeof STEP_IDS)[number][] = ["goal", "daysPerWeek", "preferredDays", "sessionMinutes", "summary"];
+    const universe: readonly (typeof STEP_IDS)[number][] = ["goal", "daysPerWeek", "sessionMinutes", "summary"];
     getNeedsProfile.mockResolvedValue(savedProfile);
 
     await finishConversation({ goal: "general_fitness", daysPerWeek: 4, preferredDays: [1, 2, 4, 6], sessionMinutes: 60 }, universe);
@@ -71,5 +71,26 @@ describe("finishConversation (2026-12-23, /code-review)", () => {
     getNeedsProfile.mockResolvedValue(undefined);
     await finishConversation({ ...savedProfile });
     expect(saveNeedsProfile).toHaveBeenCalledWith(expect.objectContaining({ goal: "strength", equipment: ["barbell", "dumbbells"] }));
+  });
+
+  it("still saves preferredDays when daysPerWeek is in the universe, even though they're one combined question now (2026-12-23)", async () => {
+    const universe: readonly (typeof STEP_IDS)[number][] = ["goal", "daysPerWeek", "sessionMinutes", "summary"];
+    getNeedsProfile.mockResolvedValue(savedProfile);
+
+    await finishConversation({ goal: "general_fitness", daysPerWeek: 4, preferredDays: [1, 2, 4, 6], sessionMinutes: 60 }, universe);
+
+    expect(saveNeedsProfile).toHaveBeenCalledWith(expect.objectContaining({ preferredDays: [1, 2, 4, 6] }));
+  });
+});
+
+describe("recommendSessionLength (/code-review, 2026-12-23)", () => {
+  it("won't generate anything to derive a recommendation from while pregnant or post-natal", async () => {
+    const result = await recommendSessionLength({ ...savedProfile, pregnancyStatus: "pregnant" });
+    expect(result).toEqual({ error: expect.stringContaining("not generating") });
+  });
+
+  it("otherwise works one out from the answers so far", async () => {
+    const result = await recommendSessionLength(savedProfile);
+    expect(result).toEqual(expect.objectContaining({ minutes: expect.any(Number), reason: expect.any(String) }));
   });
 });

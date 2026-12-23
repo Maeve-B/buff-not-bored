@@ -12,13 +12,7 @@
  * genuinely a full-body session, same as the other two (D-035).
  */
 
-import {
-  EXERCISES,
-  recommendedRestSeconds,
-  type Exercise,
-  type GymEquipment,
-  type PresetSlot,
-} from "@buff-not-bored/domain";
+import { estimatedSlotSeconds, EXERCISES, type Exercise, type GymEquipment } from "@buff-not-bored/domain";
 import { EQUIPMENT_LABELS } from "./needs-labels";
 import { getTodayWorkout } from "./workout-service";
 import { listBuiltInStrengthWorkouts } from "./built-in-workouts";
@@ -55,9 +49,6 @@ const SKILL_LEVEL_STARS: Record<Exercise["skillLevel"], 1 | 2 | 3> = {
   advanced: 3,
 };
 
-/** A plain, documented guess at a rep's own tempo — the one number here the engine doesn't already supply. */
-const ESTIMATED_SECONDS_PER_REP = 3;
-
 function equipmentLabelFor(exercises: Exercise[]): string {
   const needed = new Set<GymEquipment>();
   for (const exercise of exercises) {
@@ -74,21 +65,6 @@ function intensityFor(exercises: Exercise[]): 1 | 2 | 3 {
     const level = SKILL_LEVEL_STARS[exercise.skillLevel];
     return level > max ? level : max;
   }, 1);
-}
-
-function midpoint(range: { min: number; max: number }): number {
-  return (range.min + range.max) / 2;
-}
-
-/**
- * The slot's own sets, reps/seconds and the engine's recommended rest
- * (§6.3) — not a flat per-set guess. Rest is only between sets, so a
- * 3-set exercise rests twice, not three times (no rest after its own last set).
- */
-function estimatedSlotSeconds(slot: PresetSlot, exercise: Exercise): number {
-  const restSeconds = midpoint(recommendedRestSeconds(exercise.exerciseClass));
-  const workSeconds = slot.seconds ? midpoint(slot.seconds) : midpoint(slot.reps!) * ESTIMATED_SECONDS_PER_REP;
-  return slot.sets * workSeconds + Math.max(slot.sets - 1, 0) * restSeconds;
 }
 
 export function workoutTilesFor(categoryId: string): WorkoutTile[] {

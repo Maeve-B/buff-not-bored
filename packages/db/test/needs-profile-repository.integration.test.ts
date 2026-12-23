@@ -98,7 +98,7 @@ describe("setup conversation draft (S-015)", () => {
   const draft: NeedsConversationDraft = {
     answers: { goal: "strength", daysPerWeek: 3, preferredDays: [1, 3, 5] },
     stepId: "sessionMinutes",
-    answered: ["goal", "emphasis", "daysPerWeek", "preferredDays"],
+    answered: ["goal", "emphasis", "daysPerWeek"],
     paused: false,
   };
 
