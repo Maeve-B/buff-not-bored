@@ -264,6 +264,12 @@ model AppSettings {
 /// status isn't stored: it's derived from the three experience answers.
 model NeedsProfile {
   id                   String   @id @default("me")
+  name                 String?
+  age                  Int?
+  /// plain string, validated by packages/domain (GENDERS)
+  gender               String?
+  /// "none" | "pregnant" | "post_natal" — recorded only, never acted on by the generator (2026-12-23)
+  pregnancyStatus      String?
   goal                 String
   emphasis             String?
   trainingDuration     String
