@@ -30,8 +30,8 @@ describe("Programmes tab shows your real active programme (Discovered: was a har
     expect(screen.getByText("Full Body 3× + Pull-Up")).toBeInTheDocument();
     expect(screen.getByText("1 session a week")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Monday · Squat and push" })).toBeInTheDocument();
-    expect(screen.getByText("Back Squat — 3×6-10")).toBeInTheDocument();
-    expect(screen.getByText("DB Bench Press — 3×8-12")).toBeInTheDocument();
+    expect(screen.getByText("Back Squat — 3×6–10")).toBeInTheDocument();
+    expect(screen.getByText("DB Bench Press — 3×8–12")).toBeInTheDocument();
     expect(screen.queryByText(/Week \d/)).not.toBeInTheDocument();
   });
 
@@ -51,7 +51,7 @@ describe("Programmes tab shows your real active programme (Discovered: was a har
 
   it("falls back to an exercise's id if its name isn't in the lookup", () => {
     render(<ProgrammesScreen programme={activeProgramme} exerciseNames={{}} />);
-    expect(screen.getByText("back-squat — 3×6-10")).toBeInTheDocument();
+    expect(screen.getByText("back-squat — 3×6–10")).toBeInTheDocument();
   });
 
   it("shows a timed slot in seconds", () => {
@@ -67,6 +67,22 @@ describe("Programmes tab shows your real active programme (Discovered: was a har
       ],
     };
     render(<ProgrammesScreen programme={withTimedSlot} exerciseNames={{ plank: "Plank" }} />);
-    expect(screen.getByText("Plank — 3×20-30s")).toBeInTheDocument();
+    expect(screen.getByText("Plank — 3×20–30s")).toBeInTheDocument();
+  });
+
+  it("shows a single number, not a repeated range, when a slot's reps are a fixed count (e.g. Cable Woodchop, 10 per side)", () => {
+    const withFixedRepsSlot: PresetProgramme = {
+      ...activeProgramme,
+      sessions: [
+        {
+          id: "monday",
+          dayLabel: "Monday",
+          focus: "Core",
+          slots: [{ exerciseId: "cable-woodchop", sets: 2, reps: { min: 10, max: 10 } }],
+        },
+      ],
+    };
+    render(<ProgrammesScreen programme={withFixedRepsSlot} exerciseNames={{ "cable-woodchop": "Cable Woodchop" }} />);
+    expect(screen.getByText("Cable Woodchop — 2×10")).toBeInTheDocument();
   });
 });

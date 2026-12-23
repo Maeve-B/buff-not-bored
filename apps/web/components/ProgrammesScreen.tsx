@@ -1,12 +1,13 @@
 import type { PresetProgramme, PresetSlot } from "@buff-not-bored/domain";
 import Link from "next/link";
+import { formatRange } from "@/lib/format";
 import { Badge } from "./ui/Badge";
 import { Card } from "./ui/Card";
 
-/** "Back Squat — 3×6-10" / "Plank — 3×20-30s" — same shape ReviewProgrammeScreen.tsx shows before you accept a programme. */
+/** "Back Squat — 3×6–10" / "Plank — 3×20–30s" / "Cable Woodchop — 2×10" (a single number, not "10–10"). */
 function slotLabel(slot: PresetSlot, exerciseNames: Record<string, string>): string {
   const name = exerciseNames[slot.exerciseId] ?? slot.exerciseId;
-  const range = slot.reps ? `${slot.reps.min}-${slot.reps.max}` : slot.seconds ? `${slot.seconds.min}-${slot.seconds.max}s` : "";
+  const range = slot.reps ? formatRange(slot.reps) : slot.seconds ? `${formatRange(slot.seconds)}s` : "";
   return `${name} — ${slot.sets}×${range}`;
 }
 

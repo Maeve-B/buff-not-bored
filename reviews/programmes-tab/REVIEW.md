@@ -27,6 +27,7 @@
 
 - This tab still can't show *which* session is due next (no rotation state shown here, unlike Home's "Next: Monday · Squat and push") — wasn't asked for and would mean duplicating Home's logic; flagging in case you want it.
 - No swap-a-slot or edit-in-place here (that's the review-before-accepting screen's job, for a programme you haven't accepted yet) — this tab is read-only, showing what's already active.
+- Caught (coordinator review): Cable Woodchop was showing "2×10-10" (its 10 reps per side has no real range, just one number) — fixed to show "2×10", using the same range-formatting rule the rest of the app already follows. The review-before-accepting screen (`/programme/review`) has this exact same pre-existing issue — out of scope here since it's a different screen, flagging rather than fixing opportunistically.
 
 ## Questions for you
 
