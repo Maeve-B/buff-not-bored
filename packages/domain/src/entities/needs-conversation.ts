@@ -11,7 +11,9 @@ import {
   checkNeedsProfile,
   deriveTrainingStatus,
   EMPHASES,
+  GENDERS,
   NEEDS_GOALS,
+  PREGNANCY_STATUSES,
   TECHNIQUE_CONFIDENCE,
   TRAINING_DURATIONS,
   TRAINING_KINDS,
@@ -57,6 +59,10 @@ export interface ConversationStep {
 // programme questions, ending on the summary.
 export const STEP_IDS = [
   "goal",
+  "name",
+  "age",
+  "gender",
+  "pregnancyStatus",
   "trainingDuration",
   "trainingKind",
   "techniqueConfidence",
@@ -79,6 +85,10 @@ export type StepId = (typeof STEP_IDS)[number];
 const STEPS: Record<StepId, ConversationStep> = {
   goal: { id: "goal", kind: "single", field: "goal", optional: false, section: "programme" },
   emphasis: { id: "emphasis", kind: "single", field: "emphasis", optional: true, section: "programme" },
+  name: { id: "name", kind: "text", field: "name", optional: true, section: "profile" },
+  age: { id: "age", kind: "number", field: "age", optional: true, section: "profile" },
+  gender: { id: "gender", kind: "single", field: "gender", optional: true, section: "profile" },
+  pregnancyStatus: { id: "pregnancyStatus", kind: "single", field: "pregnancyStatus", optional: true, section: "profile" },
   trainingDuration: { id: "trainingDuration", kind: "single", field: "trainingDuration", optional: false, section: "profile" },
   trainingKind: { id: "trainingKind", kind: "single", field: "trainingKind", optional: false, section: "profile" },
   techniqueConfidence: { id: "techniqueConfidence", kind: "single", field: "techniqueConfidence", optional: false, section: "profile" },
@@ -107,6 +117,10 @@ export const SESSION_MINUTE_CHOICES = [30, 45, 60, 75, 90] as const;
 /** What a skipped optional question means, so the profile is complete without it. */
 const SKIPPED_VALUE: Partial<Record<StepId, Partial<NeedsAnswers>>> = {
   emphasis: { emphasis: undefined },
+  name: { name: undefined },
+  age: { age: undefined },
+  gender: { gender: undefined },
+  pregnancyStatus: { pregnancyStatus: "none" },
   preferredDays: { preferredDays: [] },
   heaviestDumbbell: { heaviestDumbbellKg: undefined },
   limitations: { limitations: [] },
@@ -329,6 +343,10 @@ export function sanitiseAnswers(raw: unknown): NeedsAnswers {
   const clean: NeedsAnswers = {
     goal: oneOf(NEEDS_GOALS, r.goal),
     emphasis: oneOf(EMPHASES, r.emphasis),
+    name: text(r.name),
+    age: number(r.age),
+    gender: oneOf(GENDERS, r.gender),
+    pregnancyStatus: oneOf(PREGNANCY_STATUSES, r.pregnancyStatus),
     trainingDuration: oneOf(TRAINING_DURATIONS, r.trainingDuration),
     trainingKind: oneOf(TRAINING_KINDS, r.trainingKind),
     techniqueConfidence: oneOf(TECHNIQUE_CONFIDENCE, r.techniqueConfidence),

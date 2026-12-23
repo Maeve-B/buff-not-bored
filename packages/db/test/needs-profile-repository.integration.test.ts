@@ -35,6 +35,10 @@ afterAll(async () => {
 });
 
 const profile: NeedsProfile = {
+  name: "Jess",
+  age: 34,
+  gender: "female",
+  pregnancyStatus: "none",
   goal: "hypertrophy",
   emphasis: "glutes",
   trainingDuration: "2_to_12_months",
@@ -67,12 +71,22 @@ describe("needs profile repository (S-008)", () => {
 
   it("replaces the profile when you edit it, keeping one row", async () => {
     await saveNeedsProfile(profile);
-    await saveNeedsProfile({ ...profile, goal: "strength", emphasis: undefined, limitationNote: undefined });
+    await saveNeedsProfile({ ...profile, goal: "strength", emphasis: undefined, limitationNote: undefined, name: undefined, age: undefined, gender: undefined });
     const read = await getNeedsProfile();
     expect(read).toMatchObject({ goal: "strength" });
     expect(read?.emphasis).toBeUndefined();
     expect(read?.limitationNote).toBeUndefined();
+    expect(read?.name).toBeUndefined();
+    expect(read?.age).toBeUndefined();
+    expect(read?.gender).toBeUndefined();
     expect(await prisma.needsProfile.count()).toBe(1);
+  });
+
+  it("saves and reads back a pregnant or post-natal answer, and lifts it when you change it back (2026-12-23)", async () => {
+    await saveNeedsProfile({ ...profile, pregnancyStatus: "pregnant" });
+    expect((await getNeedsProfile())?.pregnancyStatus).toBe("pregnant");
+    await saveNeedsProfile({ ...profile, pregnancyStatus: "none" });
+    expect((await getNeedsProfile())?.pregnancyStatus).toBe("none");
   });
 
   it("refuses an invalid profile before writing", async () => {

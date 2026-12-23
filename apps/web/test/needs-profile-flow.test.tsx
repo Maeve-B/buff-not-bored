@@ -61,7 +61,7 @@ describe("Your fitness profile in Settings (2026-12-22, replaces 'Your training 
     expect(screen.queryByText(/days a week/i)).not.toBeInTheDocument();
 
     // Changing one answer only reopens that question, inline.
-    await user.click(screen.getAllByRole("button", { name: "Change" })[0]!);
+    await user.click(screen.getAllByRole("button", { name: "Change" })[4]!); // trainingDuration (after name/age/gender/pregnancyStatus)
     expect(screen.getByText(/How long have you been training regularly\?/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "A year or more" }));
     expect(screen.getByText("A year or more")).toBeInTheDocument(); // back on the review list, updated
@@ -92,12 +92,12 @@ describe("Your fitness profile in Settings (2026-12-22, replaces 'Your training 
     expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
 
     // Changing an answer back to what it already was still counts as nothing changed.
-    await user.click(screen.getAllByRole("button", { name: "Change" })[0]!);
+    await user.click(screen.getAllByRole("button", { name: "Change" })[4]!); // trainingDuration
     await user.click(screen.getByRole("button", { name: "2 to 12 months" }));
     expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
 
     // Changing it to something new shows Save.
-    await user.click(screen.getAllByRole("button", { name: "Change" })[0]!);
+    await user.click(screen.getAllByRole("button", { name: "Change" })[4]!); // trainingDuration
     await user.click(screen.getByRole("button", { name: "A year or more" }));
     expect(screen.getByRole("button", { name: "Save" })).toBeInTheDocument();
   });

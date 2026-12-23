@@ -48,7 +48,7 @@ describe("Home's starting screen for a brand new user (S-015)", () => {
     await user.click(button);
     expect(saveConversationDraft).toHaveBeenCalledWith({
       answers: { goal: "hypertrophy", daysPerWeek: 3 },
-      stepId: "trainingDuration",
+      stepId: "name",
       answered: ["goal"],
       paused: false,
     });

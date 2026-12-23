@@ -8,11 +8,13 @@ import {
   EXERCISES,
   validateNeedsProfile,
   type Emphasis,
+  type Gender,
   type GymEquipment,
   type JointStressTag,
   type NeedsGoal,
   type NeedsProfile,
   type NeedsSource,
+  type PregnancyStatus,
   type SavedNeedsProfile,
   type TechniqueConfidence,
   type TrainingDuration,
@@ -28,6 +30,10 @@ const LIBRARY_IDS: ReadonlySet<string> = new Set(EXERCISES.map((exercise) => exe
 
 function toDomain(row: NeedsProfileRow): SavedNeedsProfile {
   return {
+    name: row.name ?? undefined,
+    age: row.age ?? undefined,
+    gender: (row.gender ?? undefined) as Gender | undefined,
+    pregnancyStatus: (row.pregnancyStatus ?? undefined) as PregnancyStatus | undefined,
     goal: row.goal as NeedsGoal,
     emphasis: (row.emphasis ?? undefined) as Emphasis | undefined,
     trainingDuration: row.trainingDuration as TrainingDuration,
@@ -62,6 +68,10 @@ export async function getNeedsProfile(): Promise<SavedNeedsProfile | undefined> 
 export async function saveNeedsProfile(profile: NeedsProfile): Promise<SavedNeedsProfile> {
   validateNeedsProfile(profile, LIBRARY_IDS);
   const data = {
+    name: profile.name ?? null,
+    age: profile.age ?? null,
+    gender: profile.gender ?? null,
+    pregnancyStatus: profile.pregnancyStatus ?? null,
     goal: profile.goal,
     emphasis: profile.emphasis ?? null,
     trainingDuration: profile.trainingDuration,

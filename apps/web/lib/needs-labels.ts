@@ -1,6 +1,6 @@
 /** Plain-language labels for the needs form (S-008). Presentation only. */
 
-import type { Emphasis, GymEquipment, JointStressTag, NeedsGoal, TechniqueConfidence, TrainingDuration, TrainingKind } from "@buff-not-bored/domain";
+import type { Emphasis, Gender, GymEquipment, JointStressTag, NeedsGoal, PregnancyStatus, TechniqueConfidence, TrainingDuration, TrainingKind } from "@buff-not-bored/domain";
 
 export const GOAL_LABELS: Record<NeedsGoal, string> = {
   strength: "Get stronger",
@@ -9,6 +9,23 @@ export const GOAL_LABELS: Record<NeedsGoal, string> = {
 };
 
 export const EMPHASIS_LABELS: Record<Emphasis, string> = { glutes: "Glutes", core: "Core", pull_up: "Pull-up" };
+
+export const GENDER_LABELS: Record<Gender, string> = {
+  female: "Female",
+  male: "Male",
+  nonbinary: "Non-binary",
+  prefer_not_to_say: "Prefer not to say",
+};
+
+/** Shown alongside the question itself, and wherever the review screen's generation is blocked. */
+export const PREGNANCY_ADVICE =
+  "We'll point you to a doctor or a qualified pre/post-natal trainer instead of building a programme. Change your answer here if this was picked by mistake.";
+
+export const PREGNANCY_STATUS_LABELS: Record<PregnancyStatus, string> = {
+  none: "Neither",
+  pregnant: "Pregnant",
+  post_natal: "Post-natal",
+};
 
 export const DURATION_LABELS: Record<TrainingDuration, string> = {
   none: "I haven't started yet",

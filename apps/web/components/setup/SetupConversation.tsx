@@ -16,6 +16,7 @@ import {
   displayWeightStep,
   EMPHASES,
   experienceFrom,
+  GENDERS,
   GYM_EQUIPMENT,
   JOINT_STRESS_TAGS,
   MAX_DAYS_PER_WEEK,
@@ -24,6 +25,7 @@ import {
   nextStepId,
   parseDisplayedWeight,
   parseFreeTextSetup,
+  PREGNANCY_STATUSES,
   previousStepId,
   questionProgress,
   SESSION_MINUTE_CHOICES,
@@ -50,9 +52,11 @@ import {
   DURATION_LABELS,
   EMPHASIS_LABELS,
   EQUIPMENT_LABELS,
+  GENDER_LABELS,
   GOAL_LABELS,
   KIND_LABELS,
   LIMITATION_LABELS,
+  PREGNANCY_STATUS_LABELS,
   TECHNIQUE_LABELS,
   WEEKDAY_LABELS,
 } from "@/lib/needs-labels";
@@ -74,6 +78,10 @@ function singleOptions(id: StepId): [string | number, string][] {
       return NEEDS_GOALS.map((v) => [v, GOAL_LABELS[v]]);
     case "emphasis":
       return EMPHASES.map((v) => [v, EMPHASIS_LABELS[v]]);
+    case "gender":
+      return GENDERS.map((v) => [v, GENDER_LABELS[v]]);
+    case "pregnancyStatus":
+      return PREGNANCY_STATUSES.map((v) => [v, PREGNANCY_STATUS_LABELS[v]]);
     case "trainingDuration":
       return TRAINING_DURATIONS.map((v) => [v, DURATION_LABELS[v]]);
     case "trainingKind":
@@ -97,6 +105,14 @@ function describeAnswer(id: StepId, answers: NeedsAnswers, exercises: Exercises,
       return answers.goal ? GOAL_LABELS[answers.goal] : "—";
     case "emphasis":
       return answers.emphasis ? EMPHASIS_LABELS[answers.emphasis] : "None";
+    case "name":
+      return answers.name || "None given";
+    case "age":
+      return answers.age !== undefined ? String(answers.age) : "Not given";
+    case "gender":
+      return answers.gender ? GENDER_LABELS[answers.gender] : "Not given";
+    case "pregnancyStatus":
+      return answers.pregnancyStatus ? PREGNANCY_STATUS_LABELS[answers.pregnancyStatus] : "Neither";
     case "trainingDuration":
       return answers.trainingDuration ? DURATION_LABELS[answers.trainingDuration] : "—";
     case "trainingKind":
@@ -529,8 +545,10 @@ function StepInput({
 
   if (step.kind === "multi") return <MultiInput stepId={stepId} answers={answers} onAnswer={onAnswer} skip={skip} />;
   if (step.kind === "days") return <DaysInput answers={answers} onAnswer={onAnswer} skip={skip} />;
-  if (step.kind === "number") return <DumbbellInput answers={answers} unit={unit} onAnswer={onAnswer} skip={skip} />;
-  if (step.kind === "text") return <TextInput field={step.field as "limitationNote" | "likesDislikes"} answers={answers} onAnswer={onAnswer} skip={skip} />;
+  if (step.kind === "number") {
+    return stepId === "age" ? <AgeInput answers={answers} onAnswer={onAnswer} skip={skip} /> : <DumbbellInput answers={answers} unit={unit} onAnswer={onAnswer} skip={skip} />;
+  }
+  if (step.kind === "text") return <TextInput field={step.field as "name" | "limitationNote" | "likesDislikes"} answers={answers} onAnswer={onAnswer} skip={skip} />;
   if (step.kind === "exercises") {
     return <ExercisesInput field={step.field as "avoidExerciseIds" | "favouriteExerciseIds"} answers={answers} exercises={exercises} onAnswer={onAnswer} skip={skip} />;
   }
@@ -638,13 +656,19 @@ function DumbbellInput({
   );
 }
 
+const TEXT_FIELD_LABELS: Record<"name" | "limitationNote" | "likesDislikes", string> = {
+  name: "Name",
+  limitationNote: "Note",
+  likesDislikes: "Likes and dislikes",
+};
+
 function TextInput({
   field,
   answers,
   onAnswer,
   skip,
 }: {
-  field: "limitationNote" | "likesDislikes";
+  field: "name" | "limitationNote" | "likesDislikes";
   answers: NeedsAnswers;
   onAnswer: (next: NeedsAnswers) => void;
   skip: React.ReactNode;
@@ -653,13 +677,39 @@ function TextInput({
   return (
     <div>
       <textarea
-        rows={3}
+        rows={field === "name" ? 1 : 3}
         value={text}
         onChange={(e) => setText(e.target.value)}
-        aria-label={field === "limitationNote" ? "Note" : "Likes and dislikes"}
+        aria-label={TEXT_FIELD_LABELS[field]}
         className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
       />
       <Button className="mt-3 w-full" onClick={() => onAnswer({ ...answers, [field]: text.trim() || undefined })}>
+        Done
+      </Button>
+      {skip}
+    </div>
+  );
+}
+
+function AgeInput({ answers, onAnswer, skip }: { answers: NeedsAnswers; onAnswer: (next: NeedsAnswers) => void; skip: React.ReactNode }) {
+  const [text, setText] = useState(answers.age !== undefined ? String(answers.age) : "");
+  const [problem, setProblem] = useState<string | undefined>(undefined);
+  function done() {
+    const age = Number(text);
+    if (text.trim().length === 0 || !Number.isInteger(age) || age <= 0) {
+      setProblem("Enter your age, or skip.");
+      return;
+    }
+    onAnswer({ ...answers, age });
+  }
+  return (
+    <div>
+      <label className="block text-sm font-semibold text-slate-700">
+        Age
+        <input type="number" inputMode="numeric" step={1} value={text} onChange={(e) => setText(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+      </label>
+      {problem && <p className="mt-1 text-sm text-red-600">{problem}</p>}
+      <Button className="mt-3 w-full" onClick={done}>
         Done
       </Button>
       {skip}

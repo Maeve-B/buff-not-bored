@@ -29,6 +29,10 @@ const tick = (user: User, name: string) => user.click(screen.getByRole("checkbox
 /** Answers every fitness-profile question, up to (not including) emphasis. */
 async function answerProfile(user: User) {
   await tap(user, "Get stronger");
+  await tap(user, "Skip"); // name
+  await tap(user, "Skip"); // age
+  await tap(user, "Skip"); // gender
+  await tap(user, "Skip"); // pregnancy status
   await tap(user, "A year or more");
   await tap(user, /^Free weights/);
   await tap(user, "Confident");
@@ -60,13 +64,13 @@ describe("The setup conversation on Home (S-015)", () => {
   it("asks one question at a time, with progress, and saves your place after each", async () => {
     const user = userEvent.setup();
     render(<SetupConversation initialDraft={undefined} exercises={exercises} />);
-    expect(screen.getByText("Question 1 of 13")).toBeInTheDocument();
+    expect(screen.getByText("Question 1 of 17")).toBeInTheDocument();
     expect(screen.getByText(/What's your main goal right now\?/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Skip" })).not.toBeInTheDocument(); // the goal isn't optional
 
     await tap(user, "Get stronger");
-    expect(screen.getByText("Question 2 of 13")).toBeInTheDocument();
-    expect(saveConversationDraft).toHaveBeenLastCalledWith({ answers: { goal: "strength" }, stepId: "trainingDuration", answered: ["goal"], paused: false });
+    expect(screen.getByText("Question 2 of 17")).toBeInTheDocument();
+    expect(saveConversationDraft).toHaveBeenLastCalledWith({ answers: { goal: "strength" }, stepId: "name", answered: ["goal"], paused: false });
   });
 
   it("keeps every answered question visible above the one on screen now, each with its own Change (2026-12-22, Maeve: 'reveal the next question')", async () => {
@@ -76,6 +80,10 @@ describe("The setup conversation on Home (S-015)", () => {
     await tap(user, "Get stronger");
     expect(screen.getByText(/What's your main goal right now\?/)).toBeInTheDocument(); // the asked question, shown above the new one
     expect(screen.getByText("Get stronger")).toBeInTheDocument();
+    expect(screen.getByText(/What should I call you\?/)).toBeInTheDocument();
+
+    for (let i = 0; i < 4; i++) await tap(user, "Skip"); // name, age, gender, pregnancy status
+    expect(screen.getByText(/What's your main goal right now\?/)).toBeInTheDocument(); // still there
     expect(screen.getByText(/How long have you been training regularly\?/)).toBeInTheDocument();
 
     await tap(user, "A year or more");
@@ -88,7 +96,7 @@ describe("The setup conversation on Home (S-015)", () => {
     expect(screen.getByText(/What's your main goal right now\?/)).toBeInTheDocument();
     await tap(user, "Build muscle");
     expect(screen.getByText("Build muscle")).toBeInTheDocument();
-    expect(screen.getByText(/How long have you been training regularly\?/)).toBeInTheDocument();
+    expect(screen.getByText(/What should I call you\?/)).toBeInTheDocument();
   });
 
   it("only asks about a heaviest dumbbell if you have dumbbells", async () => {
@@ -152,7 +160,7 @@ describe("The setup conversation on Home (S-015)", () => {
     render(<SetupConversation initialDraft={undefined} exercises={exercises} />);
     await tap(user, "Get stronger");
     await tap(user, "Not now");
-    expect(saveConversationDraft).toHaveBeenLastCalledWith({ answers: { goal: "strength" }, stepId: "trainingDuration", answered: ["goal"], paused: true });
+    expect(saveConversationDraft).toHaveBeenLastCalledWith({ answers: { goal: "strength" }, stepId: "name", answered: ["goal"], paused: true });
     expect(refresh).toHaveBeenCalled();
   });
 
@@ -160,7 +168,7 @@ describe("The setup conversation on Home (S-015)", () => {
     const draft: NeedsConversationDraft = { answers: { goal: "strength", daysPerWeek: 2 }, stepId: "sessionMinutes", answered: ["goal"], paused: false };
     render(<SetupConversation initialDraft={draft} exercises={exercises} />);
     expect(screen.getByText(/How long do you have for each session\?/)).toBeInTheDocument();
-    expect(screen.getByText("Question 13 of 13")).toBeInTheDocument();
+    expect(screen.getByText("Question 17 of 17")).toBeInTheDocument();
   });
 
   it("goes back one question", async () => {
@@ -177,12 +185,12 @@ describe("The setup conversation on Home (S-015)", () => {
     render(<SetupConversation initialDraft={undefined} exercises={exercises} />);
     await answerAll(user);
     const changes = screen.getAllByRole("button", { name: "Change" });
-    await user.click(changes[4]!); // Equipment
+    await user.click(changes[8]!); // Equipment
     await tick(user, "Bench");
     await tap(user, "Done");
     expect(screen.getByText(/Here's what I've got/)).toBeInTheDocument(); // no new question: straight back
 
-    await user.click(screen.getAllByRole("button", { name: "Change" })[6]!); // Needs care
+    await user.click(screen.getAllByRole("button", { name: "Change" })[10]!); // Needs care
     await tick(user, "Knee");
     await tap(user, "Done");
     expect(screen.getByText(/Anything else I should know about that\?/)).toBeInTheDocument();
@@ -249,15 +257,16 @@ describe("Typing an answer instead of tapping (2026-12-22, Maeve: 'reuse the inp
     await user.click(screen.getByRole("button", { name: "Tell me" }));
 
     // Goal is answered and shown above, same as tapping a chip would — training duration isn't
-    // something free text ever guesses, so that's where it stops.
+    // something free text ever guesses, so that's where it stops (at the next question, "name").
     expect(screen.getByText(/What's your main goal right now\?/)).toBeInTheDocument();
     expect(screen.getByText("Get stronger")).toBeInTheDocument();
-    expect(screen.getByText(/How long have you been training regularly\?/)).toBeInTheDocument();
+    expect(screen.getByText(/What should I call you\?/)).toBeInTheDocument();
     expect(saveConversationDraft).toHaveBeenLastCalledWith(
-      expect.objectContaining({ stepId: "trainingDuration", answered: ["goal"], answers: expect.objectContaining({ goal: "strength", daysPerWeek: 3, equipment: ["dumbbells"] }) }),
+      expect.objectContaining({ stepId: "name", answered: ["goal"], answers: expect.objectContaining({ goal: "strength", daysPerWeek: 3, equipment: ["dumbbells"] }) }),
     );
 
     // The days a week and equipment it also understood show up pre-filled once you reach them.
+    for (let i = 0; i < 4; i++) await tap(user, "Skip"); // name, age, gender, pregnancy status
     await tap(user, "A year or more");
     await tap(user, /^Free weights/);
     await tap(user, "Confident");

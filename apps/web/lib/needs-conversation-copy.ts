@@ -9,6 +9,11 @@ import type { StepId } from "@buff-not-bored/domain";
 export const STEP_QUESTIONS: Record<StepId, string> = {
   goal: "Hi! Let's set up your training. What's your main goal right now?",
   emphasis: "Anything you'd like extra focus on?",
+  name: "What should I call you?",
+  age: "How old are you?",
+  gender: "What's your gender?",
+  pregnancyStatus:
+    "Are you currently pregnant or post-natal? If so, we'll point you to a doctor or a qualified pre/post-natal trainer instead of building a programme — nothing here is set up to do that safely yet.",
   trainingDuration: "How long have you been training regularly?",
   trainingKind: "What kind of training has it mostly been?",
   techniqueConfidence: "How confident is your technique on the main lifts, like squats and deadlifts?",
@@ -30,6 +35,10 @@ export const STEP_QUESTIONS: Record<StepId, string> = {
 export const STEP_NAMES: Record<StepId, string> = {
   goal: "Goal",
   emphasis: "Extra focus",
+  name: "Name",
+  age: "Age",
+  gender: "Gender",
+  pregnancyStatus: "Pregnant or post-natal",
   trainingDuration: "Training for",
   trainingKind: "Kind of training",
   techniqueConfidence: "Technique",

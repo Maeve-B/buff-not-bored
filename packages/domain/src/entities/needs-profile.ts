@@ -41,6 +41,22 @@ export type TrainingStatus = (typeof TRAINING_STATUSES)[number];
 export const NEEDS_SOURCES = ["form", "chat"] as const;
 export type NeedsSource = (typeof NEEDS_SOURCES)[number];
 
+export const GENDERS = ["female", "male", "nonbinary", "prefer_not_to_say"] as const;
+export type Gender = (typeof GENDERS)[number];
+
+/**
+ * Pregnant or post-natal (2026-12-23, Maeve, via coordinator): recorded so
+ * the app can point you to a doctor or a qualified pre/post-natal trainer
+ * instead of building a programme — nothing in the engine's rules or book
+ * material covers this safely. "none" (or never answered) means neither
+ * applies; changing back to "none" lifts the block.
+ */
+export const PREGNANCY_STATUSES = ["none", "pregnant", "post_natal"] as const;
+export type PregnancyStatus = (typeof PREGNANCY_STATUSES)[number];
+
+export const MIN_AGE = 13;
+export const MAX_AGE = 100;
+
 /** ISO weekday: 1 = Monday … 7 = Sunday. */
 export type Weekday = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
@@ -52,6 +68,11 @@ export const MAX_SESSION_MINUTES = 180;
 export const MAX_NOTE_LENGTH = 500;
 
 export interface NeedsProfile {
+  name?: string;
+  age?: number;
+  gender?: Gender;
+  /** Recorded, never acted on by the generator — see `PREGNANCY_STATUSES`. */
+  pregnancyStatus?: PregnancyStatus;
   goal: NeedsGoal;
   emphasis?: Emphasis;
   trainingDuration: TrainingDuration;
@@ -125,6 +146,15 @@ export function checkNeedsProfile(profile: NeedsProfile, exerciseIds: ReadonlySe
     return issues;
   }
   if (!NEEDS_SOURCES.includes(profile.source)) add("source", "Say where these answers came from.");
+
+  if ((profile.name?.length ?? 0) > MAX_NOTE_LENGTH) add("name", `Keep this to ${MAX_NOTE_LENGTH} characters.`);
+  if (profile.age !== undefined && (!Number.isInteger(profile.age) || profile.age < MIN_AGE || profile.age > MAX_AGE)) {
+    add("age", `Age should be ${MIN_AGE}–${MAX_AGE}.`);
+  }
+  if (profile.gender !== undefined && !GENDERS.includes(profile.gender)) add("gender", "Choose a gender, or none.");
+  if (profile.pregnancyStatus !== undefined && !PREGNANCY_STATUSES.includes(profile.pregnancyStatus)) {
+    add("pregnancyStatus", "Choose an answer, or none.");
+  }
 
   if (!NEEDS_GOALS.includes(profile.goal)) add("goal", "Choose a goal.");
   if (profile.emphasis !== undefined && !EMPHASES.includes(profile.emphasis)) add("emphasis", "Choose an emphasis, or none.");

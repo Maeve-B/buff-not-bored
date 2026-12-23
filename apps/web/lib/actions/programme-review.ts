@@ -8,10 +8,22 @@
  */
 
 import { acceptProgramme, getNeedsProfile } from "@buff-not-bored/db";
-import { checkProgramme, EXERCISES, generateProgramme, getSwapCandidates, swapProgrammeSlot, type PresetProgramme } from "@buff-not-bored/domain";
+import { checkProgramme, EXERCISES, generateProgramme, getSwapCandidates, swapProgrammeSlot, type NeedsProfile, type PresetProgramme } from "@buff-not-bored/domain";
 import { revalidatePath } from "next/cache";
+import { PREGNANCY_ADVICE } from "@/lib/needs-labels";
 
 type ReviewResult = { ok: true; programme: PresetProgramme } | { ok: false; error: string };
+
+/**
+ * Pregnant or post-natal (2026-12-23, coordinator relaying Maeve): recorded
+ * on the profile, never acted on here — nothing in the engine's rules or
+ * book material covers this safely, so we point to a doctor or a qualified
+ * pre/post-natal trainer instead of generating. Changing the answer back
+ * lifts this on its own, since it's checked fresh every time.
+ */
+function pregnancyBlocks(profile: NeedsProfile): string | undefined {
+  return profile.pregnancyStatus === "pregnant" || profile.pregnancyStatus === "post_natal" ? PREGNANCY_ADVICE : undefined;
+}
 
 /**
  * One slot you've swapped on the review screen (S-014), before accepting.
@@ -40,6 +52,8 @@ function applySwaps(programme: PresetProgramme, swaps: SlotSwap[], constraints: 
 export async function generateProgrammeForReview(): Promise<ReviewResult> {
   const profile = await getNeedsProfile();
   if (!profile) return { ok: false, error: "Your training needs aren't saved yet." };
+  const blocked = pregnancyBlocks(profile);
+  if (blocked) return { ok: false, error: blocked };
   return { ok: true, programme: generateProgramme(profile, EXERCISES) };
 }
 
@@ -56,6 +70,8 @@ type SwapCandidatesResult = { ok: true; candidates: SwapCandidate[] } | { ok: fa
 export async function getSwapCandidatesForReview(sessionId: string, exerciseId: string, otherSwaps: SlotSwap[] = []): Promise<SwapCandidatesResult> {
   const profile = await getNeedsProfile();
   if (!profile) return { ok: false, error: "Your training needs aren't saved yet." };
+  const blocked = pregnancyBlocks(profile);
+  if (blocked) return { ok: false, error: blocked };
 
   const base = generateProgramme(profile, EXERCISES);
   const applied = applySwaps(base, otherSwaps, profile);
@@ -76,6 +92,8 @@ export async function getSwapCandidatesForReview(sessionId: string, exerciseId: 
 export async function acceptGeneratedProgramme(swaps: SlotSwap[] = []): Promise<ReviewResult> {
   const profile = await getNeedsProfile();
   if (!profile) return { ok: false, error: "Your training needs aren't saved yet." };
+  const blocked = pregnancyBlocks(profile);
+  if (blocked) return { ok: false, error: blocked };
 
   const base = generateProgramme(profile, EXERCISES);
   const applied = applySwaps(base, swaps, profile);

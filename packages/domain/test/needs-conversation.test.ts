@@ -41,6 +41,10 @@ describe("the setup conversation (S-015, one question at a time)", () => {
   it("asks the needs questions in order, then shows a summary", () => {
     expect(applicableSteps({}).map((s) => s.id)).toEqual([
       "goal",
+      "name",
+      "age",
+      "gender",
+      "pregnancyStatus",
       "trainingDuration",
       "trainingKind",
       "techniqueConfidence",
@@ -73,10 +77,10 @@ describe("the setup conversation (S-015, one question at a time)", () => {
   });
 
   it("counts real questions for progress, not the experience result or summary", () => {
-    expect(questionProgress("goal", {})).toEqual({ number: 1, of: 13 });
-    expect(questionProgress("daysPerWeek", {})).toEqual({ number: 11, of: 13 });
+    expect(questionProgress("goal", {})).toEqual({ number: 1, of: 17 });
+    expect(questionProgress("daysPerWeek", {})).toEqual({ number: 15, of: 17 });
     expect(questionProgress("experience", {})).toBeUndefined();
-    expect(questionProgress("heaviestDumbbell", { equipment: ["dumbbells"] })).toEqual({ number: 6, of: 14 });
+    expect(questionProgress("heaviestDumbbell", { equipment: ["dumbbells"] })).toEqual({ number: 10, of: 18 });
   });
 
   it("tells you your experience level after the three experience questions", () => {
@@ -133,12 +137,12 @@ describe("after the summary, and coming back (S-015 review fixes)", () => {
     expect(afterAnswer("goal", answered, { ...answered, goal: "hypertrophy" }, all)).toBe("summary");
     expect(afterAnswer("equipment", before, { ...before, equipment: ["barbell", "dumbbells"] }, all)).toBe("heaviestDumbbell");
     expect(afterAnswer("limitations", answered, { ...answered, limitations: ["knee"] }, all)).toBe("limitationNote");
-    expect(afterAnswer("goal", {}, { goal: "strength" }, [])).toBe("trainingDuration");
+    expect(afterAnswer("goal", {}, { goal: "strength" }, [])).toBe("name");
   });
 
   it("says where you stopped, without calling an early pause 'nearly done'", () => {
-    expect(resumePoint("goal", {})).toEqual({ number: 1, of: 13 });
-    expect(resumePoint("experience", {})).toEqual({ number: 5, of: 13 });
+    expect(resumePoint("goal", {})).toEqual({ number: 1, of: 17 });
+    expect(resumePoint("experience", {})).toEqual({ number: 9, of: 17 });
     expect(resumePoint("summary", answered)).toBe("nearly_done");
   });
 
