@@ -11,6 +11,7 @@ export const GOAL_LABELS: Record<NeedsGoal, string> = {
 export const EMPHASIS_LABELS: Record<Emphasis, string> = { glutes: "Glutes", core: "Core", pull_up: "Pull-up" };
 
 export const DURATION_LABELS: Record<TrainingDuration, string> = {
+  none: "I haven't started yet",
   under_2_months: "Less than 2 months",
   "2_to_12_months": "2 to 12 months",
   over_a_year: "A year or more",
@@ -18,7 +19,8 @@ export const DURATION_LABELS: Record<TrainingDuration, string> = {
 
 export const KIND_LABELS: Record<TrainingKind, string> = {
   free_weights: "Free weights (barbells, dumbbells)",
-  machines_or_classes: "Mostly machines or classes",
+  classes: "Fitness classes",
+  cardio: "Mostly cardio",
   other_sport: "Another sport or activity",
 };
 

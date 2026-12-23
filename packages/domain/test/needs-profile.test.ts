@@ -29,9 +29,13 @@ describe("deriveTrainingStatus (§6.1, NSCA training age — D-017)", () => {
     expect(deriveTrainingStatus(maeve)).toBe("advanced");
   });
 
+  it("treats 'none' (never trained regularly) as beginner, same as under 2 months (2026-12-23)", () => {
+    expect(deriveTrainingStatus({ ...maeve, trainingDuration: "none" })).toBe("beginner");
+  });
+
   it("steps down one level for low technique confidence, or training that wasn't free weights", () => {
     expect(deriveTrainingStatus({ ...maeve, techniqueConfidence: "low" })).toBe("intermediate");
-    expect(deriveTrainingStatus({ ...maeve, trainingKind: "machines_or_classes" })).toBe("intermediate");
+    expect(deriveTrainingStatus({ ...maeve, trainingKind: "classes" })).toBe("intermediate");
     expect(deriveTrainingStatus({ ...maeve, trainingDuration: "2_to_12_months", techniqueConfidence: "low" })).toBe("beginner");
     expect(deriveTrainingStatus({ ...maeve, trainingDuration: "under_2_months", techniqueConfidence: "low" })).toBe("beginner");
   });

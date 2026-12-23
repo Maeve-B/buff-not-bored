@@ -17,12 +17,18 @@ export type NeedsGoal = (typeof NEEDS_GOALS)[number];
 export const EMPHASES = ["glutes", "core", "pull_up"] as const;
 export type Emphasis = (typeof EMPHASES)[number];
 
-/** How long you've trained regularly. */
-export const TRAINING_DURATIONS = ["under_2_months", "2_to_12_months", "over_a_year"] as const;
+/** How long you've trained regularly. "none" (2026-12-23) covers someone who hasn't started yet. */
+export const TRAINING_DURATIONS = ["none", "under_2_months", "2_to_12_months", "over_a_year"] as const;
 export type TrainingDuration = (typeof TRAINING_DURATIONS)[number];
 
-/** What kind of training that was. */
-export const TRAINING_KINDS = ["free_weights", "machines_or_classes", "other_sport"] as const;
+/**
+ * What kind of training that was. Split (2026-12-23) from a single
+ * "machines_or_classes" option into "classes" and "cardio" — two different
+ * things that happened to be lumped together — with no separate "machines"
+ * option; someone training mainly on machines picks whichever of these (or
+ * "other_sport") fits best.
+ */
+export const TRAINING_KINDS = ["free_weights", "classes", "cardio", "other_sport"] as const;
 export type TrainingKind = (typeof TRAINING_KINDS)[number];
 
 /** How confident your technique is on the main lifts. */
@@ -72,6 +78,7 @@ export interface SavedNeedsProfile extends NeedsProfile {
 }
 
 const STATUS_FROM_DURATION: Record<TrainingDuration, TrainingStatus> = {
+  none: "beginner",
   under_2_months: "beginner",
   "2_to_12_months": "intermediate",
   over_a_year: "advanced",

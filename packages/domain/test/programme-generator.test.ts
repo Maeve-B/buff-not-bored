@@ -26,7 +26,7 @@ const maeveProfile: NeedsProfile = {
 const dumbbellsOnlyBeginner: NeedsProfile = {
   goal: "hypertrophy",
   trainingDuration: "under_2_months",
-  trainingKind: "machines_or_classes",
+  trainingKind: "classes",
   techniqueConfidence: "some",
   daysPerWeek: 2,
   preferredDays: [],
