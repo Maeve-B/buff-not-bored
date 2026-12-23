@@ -139,4 +139,15 @@ describe("Your fitness profile in Settings (2026-12-22, replaces 'Your training 
     await user.click(screen.getByRole("button", { name: "Done" }));
     expect(screen.getByText(/Barbell/)).toBeInTheDocument(); // still on the summary line, not silently dropped
   });
+
+  it("doesn't drop a rack you have with no separate barbell on file, just confirming the checklist as-is (/code-review, 2026-12-23)", async () => {
+    vi.mocked(loadNeedsProfile).mockResolvedValue({ ...savedProfile, equipment: ["rack", "dumbbells", "bodyweight"] });
+    const user = userEvent.setup();
+    render(await NeedsPage());
+
+    await user.click(screen.getAllByRole("button", { name: "Change" })[7]!); // equipment
+    expect(screen.getByRole("checkbox", { name: "Squat rack" })).toBeChecked();
+    await user.click(screen.getByRole("button", { name: "Done" }));
+    expect(screen.getByText(/Squat rack/)).toBeInTheDocument(); // still on the summary line, not silently dropped
+  });
 });

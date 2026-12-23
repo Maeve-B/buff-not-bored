@@ -12,7 +12,7 @@ import { checkProgramme, EXERCISES, generateProgramme, getSwapCandidates, swapPr
 import { revalidatePath } from "next/cache";
 import { pregnancyBlocks } from "@/lib/pregnancy";
 
-type ReviewResult = { ok: true; programme: PresetProgramme } | { ok: false; error: string };
+type ReviewResult = { ok: true; programme: PresetProgramme } | { ok: false; error: string; pregnancyBlocked?: true };
 
 /**
  * One slot you've swapped on the review screen (S-014), before accepting.
@@ -40,9 +40,9 @@ function applySwaps(programme: PresetProgramme, swaps: SlotSwap[], constraints: 
 /** Generates a programme from your saved needs profile. Deterministic: the same profile always gives the same programme (S-011), so "regenerate" re-runs this and gets the same result unless your profile changed. */
 export async function generateProgrammeForReview(): Promise<ReviewResult> {
   const profile = await getNeedsProfile();
-  if (!profile) return { ok: false, error: "Your training needs aren't saved yet." };
+  if (!profile) return { ok: false, error: "Your fitness profile isn't saved yet." };
   const blocked = pregnancyBlocks(profile);
-  if (blocked) return { ok: false, error: blocked };
+  if (blocked) return { ok: false, error: blocked, pregnancyBlocked: true };
   return { ok: true, programme: generateProgramme(profile, EXERCISES) };
 }
 
@@ -58,7 +58,7 @@ type SwapCandidatesResult = { ok: true; candidates: SwapCandidate[] } | { ok: fa
  */
 export async function getSwapCandidatesForReview(sessionId: string, exerciseId: string, otherSwaps: SlotSwap[] = []): Promise<SwapCandidatesResult> {
   const profile = await getNeedsProfile();
-  if (!profile) return { ok: false, error: "Your training needs aren't saved yet." };
+  if (!profile) return { ok: false, error: "Your fitness profile isn't saved yet." };
   const blocked = pregnancyBlocks(profile);
   if (blocked) return { ok: false, error: blocked };
 
@@ -80,7 +80,7 @@ export async function getSwapCandidatesForReview(sessionId: string, exerciseId: 
  */
 export async function acceptGeneratedProgramme(swaps: SlotSwap[] = []): Promise<ReviewResult> {
   const profile = await getNeedsProfile();
-  if (!profile) return { ok: false, error: "Your training needs aren't saved yet." };
+  if (!profile) return { ok: false, error: "Your fitness profile isn't saved yet." };
   const blocked = pregnancyBlocks(profile);
   if (blocked) return { ok: false, error: blocked };
 
@@ -90,7 +90,7 @@ export async function acceptGeneratedProgramme(swaps: SlotSwap[] = []): Promise<
   const programme = applied.programme;
 
   const result = checkProgramme(programme, EXERCISES, profile);
-  if (!result.passed) return { ok: false, error: "This programme didn't pass the rule checker. Try again, or review your training needs." };
+  if (!result.passed) return { ok: false, error: "This programme didn't pass the rule checker. Try again, or review your fitness profile." };
 
   await acceptProgramme(programme);
   revalidatePath("/strength");

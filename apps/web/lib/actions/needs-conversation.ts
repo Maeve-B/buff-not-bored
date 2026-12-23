@@ -118,6 +118,6 @@ export async function finishConversation(answers: NeedsAnswers, universe: readon
     return { ok: true };
   } catch (error) {
     if (error instanceof NeedsProfileValidationError) return { ok: false, issues: error.issues };
-    return { ok: false, error: error instanceof Error ? error.message : "Couldn't save your training needs" };
+    return { ok: false, error: error instanceof Error ? error.message : "Couldn't save your fitness profile" };
   }
 }

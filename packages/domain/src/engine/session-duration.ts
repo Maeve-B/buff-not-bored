@@ -33,15 +33,31 @@ export interface SessionMinutesRecommendation {
 }
 
 /**
+ * `estimatedSlotSeconds` only counts working-set time and the rest between
+ * a single exercise's own sets — it has no notion of moving to the next
+ * exercise (walking over, loading different plates, finding the next
+ * machine). The Workouts tab's cards accept that as a rough floor; a
+ * recommendation that states a number in minutes needs it to be closer to
+ * a real session, so this flat allowance is added per gap *between*
+ * exercises here only (2026-12-23, coordinator review; off-by-one fixed by
+ * `/code-review` the same day — a 5-exercise session has 4 gaps, not 5) —
+ * it doesn't touch `estimatedSlotSeconds` itself, so the Workouts tab's own
+ * numbers, already shown to Maeve, don't change.
+ */
+const TRANSITION_SECONDS_PER_EXERCISE = 60;
+
+/**
  * "Recommend one for me" (2026-12-23, coordinator relaying a red post-it):
  * derived from the engine, not a new rule — generates the programme your
  * other answers (goal, experience, equipment, days a week, emphasis, ...)
  * would actually give you, estimates every session with the same numbers
- * the Workouts tab's cards use, and picks the shortest offered length that
- * covers your longest planned session in full. If none of the offered
- * lengths are long enough, recommends the longest one rather than
- * refusing to answer — the actual session still runs a bit over on that
- * day, same as it would if you'd picked the longest length yourself.
+ * the Workouts tab's cards use (plus a flat transition allowance between
+ * exercises, see `TRANSITION_SECONDS_PER_EXERCISE`), and picks the
+ * shortest offered length that covers your longest planned session in
+ * full. If none of the offered lengths are long enough, recommends the
+ * longest one rather than refusing to answer — the actual session still
+ * runs a bit over on that day, same as it would if you'd picked the
+ * longest length yourself.
  *
  * `sessionMinutes` itself is never read by `generateProgramme`, so any
  * placeholder value works for this call — the real answer you give
@@ -59,10 +75,16 @@ export function recommendSessionMinutes(answers: NeedsAnswers, library: Exercise
   const byId = new Map(library.map((exercise) => [exercise.id, exercise]));
   const longestSessionSeconds = Math.max(
     0,
-    ...programme.sessions.map((session) => session.slots.reduce((total, slot) => total + estimatedSlotSeconds(slot, byId.get(slot.exerciseId)!), 0)),
+    ...programme.sessions.map((session) => {
+      const slotSeconds = session.slots.reduce((total, slot) => total + estimatedSlotSeconds(slot, byId.get(slot.exerciseId)!), 0);
+      return slotSeconds + Math.max(session.slots.length - 1, 0) * TRANSITION_SECONDS_PER_EXERCISE;
+    }),
   );
   const longestSessionMinutes = Math.round(longestSessionSeconds / 60);
   const fitting = SESSION_MINUTE_CHOICES.find((choice) => choice >= longestSessionMinutes);
   const minutes = fitting ?? SESSION_MINUTE_CHOICES.at(-1)!;
-  return { minutes, reason: `Your longest planned session comes to about ${longestSessionMinutes} minutes.` };
+  return {
+    minutes,
+    reason: `Your longest planned session, including moving between exercises, comes to about ${longestSessionMinutes} minutes.`,
+  };
 }

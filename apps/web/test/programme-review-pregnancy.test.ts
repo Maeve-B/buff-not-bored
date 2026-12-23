@@ -43,7 +43,7 @@ describe("Pregnancy/post-natal blocks the review actions (2026-12-23)", () => {
   it.each(["pregnant", "post_natal"] as const)("refuses to generate, swap or accept while pregnancyStatus is %s", async (pregnancyStatus) => {
     getNeedsProfile.mockResolvedValue({ ...baseProfile, pregnancyStatus });
 
-    expect(await generateProgrammeForReview()).toEqual({ ok: false, error: PREGNANCY_ADVICE });
+    expect(await generateProgrammeForReview()).toEqual({ ok: false, error: PREGNANCY_ADVICE, pregnancyBlocked: true });
     expect(await getSwapCandidatesForReview("day-1", "some-exercise")).toEqual({ ok: false, error: PREGNANCY_ADVICE });
     expect(await acceptGeneratedProgramme()).toEqual({ ok: false, error: PREGNANCY_ADVICE });
   });

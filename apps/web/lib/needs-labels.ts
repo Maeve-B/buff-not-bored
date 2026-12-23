@@ -23,9 +23,13 @@ export const GENDER_LABELS: Record<Gender, string> = {
   prefer_not_to_say: "Prefer not to say",
 };
 
-/** Shown alongside the question itself, and wherever the review screen's generation is blocked. */
-export const PREGNANCY_ADVICE =
-  "We'll point you to a doctor or a qualified pre/post-natal trainer instead of building a programme. Change your answer here if this was picked by mistake.";
+/**
+ * Shown wherever generation is blocked by the pregnancy/post-natal question
+ * (`pregnancyBlocks`). The "change your answer" link itself is rendered by
+ * the blocked screen, not baked into this string (2026-12-23, coordinator
+ * review: the review screen had no working link for it).
+ */
+export const PREGNANCY_ADVICE = "We'll point you to a doctor or a qualified pre/post-natal trainer instead of building a programme.";
 
 export const PREGNANCY_STATUS_LABELS: Record<PregnancyStatus, string> = {
   none: "Neither",

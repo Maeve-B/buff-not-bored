@@ -602,18 +602,28 @@ function MultiInput({ answers, onAnswer, skip }: { answers: NeedsAnswers; onAnsw
  * a selection the library can't fully serve shows up as the generator's
  * own "explained gap" wording, not a silently completed checklist.
  */
-const HOME_EQUIPMENT_OPTIONS: ReadonlyArray<{ key: GymEquipment; equipment: readonly GymEquipment[] }> = [
-  { key: "rack", equipment: ["rack", "barbell"] },
+/**
+ * `equipment` is what gets added when the tick is checked; `matches` is what
+ * decides whether a saved profile should show it pre-ticked. These differ
+ * only for "rack", which still adds a barbell along with it — but must not
+ * *require* a barbell already on file to show the rack itself as ticked
+ * (/code-review, 2026-12-23: a profile with `["rack"]` and no separate
+ * `"barbell"` — possible from data saved before this slice — reopened with
+ * Squat rack unticked, and tapping Done without changing anything silently
+ * dropped the rack).
+ */
+const HOME_EQUIPMENT_OPTIONS: ReadonlyArray<{ key: GymEquipment; equipment: readonly GymEquipment[]; matches: readonly GymEquipment[] }> = [
+  { key: "rack", equipment: ["rack", "barbell"], matches: ["rack"] },
   // A separate tick for a barbell with no rack (/code-review, 2026-12-23) — without
   // this, someone with just a bar and plates had no way to say so, and reopening
   // their saved profile (which correctly shows Squat rack unticked) and tapping
   // Done would otherwise drop the barbell they already had on file.
-  { key: "barbell", equipment: ["barbell"] },
-  { key: "dumbbells", equipment: ["dumbbells"] },
-  { key: "kettlebell", equipment: ["kettlebell"] },
-  { key: "bench", equipment: ["bench"] },
-  { key: "pull_up_bar", equipment: ["pull_up_bar"] },
-  { key: "band", equipment: ["band"] },
+  { key: "barbell", equipment: ["barbell"], matches: ["barbell"] },
+  { key: "dumbbells", equipment: ["dumbbells"], matches: ["dumbbells"] },
+  { key: "kettlebell", equipment: ["kettlebell"], matches: ["kettlebell"] },
+  { key: "bench", equipment: ["bench"], matches: ["bench"] },
+  { key: "pull_up_bar", equipment: ["pull_up_bar"], matches: ["pull_up_bar"] },
+  { key: "band", equipment: ["band"], matches: ["band"] },
 ];
 
 /** A saved/seeded equipment list that includes gym-only kit reads as "Gym" — existing profiles map to the closest choice without losing any data. */
@@ -625,7 +635,7 @@ function EquipmentInput({ answers, onAnswer, skip }: { answers: NeedsAnswers; on
   const existing = answers.equipment;
   const [location, setLocation] = useState<"home" | "gym" | undefined>(existing === undefined ? undefined : looksLikeGym(existing) ? "gym" : "home");
   const [picked, setPicked] = useState<GymEquipment[]>(
-    existing !== undefined && !looksLikeGym(existing) ? HOME_EQUIPMENT_OPTIONS.filter((o) => o.equipment.every((e) => existing.includes(e))).map((o) => o.key) : [],
+    existing !== undefined && !looksLikeGym(existing) ? HOME_EQUIPMENT_OPTIONS.filter((o) => o.matches.every((e) => existing.includes(e))).map((o) => o.key) : [],
   );
 
   if (location === "home") {
