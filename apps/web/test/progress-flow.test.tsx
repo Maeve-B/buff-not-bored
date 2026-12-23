@@ -61,6 +61,7 @@ describe("Flow 10: View progression", () => {
     }
 
     useStrengthStore.setState({
+      currentWeights: { squats: 40 },
       history: [
         {
           id: "strength-workout-1",
@@ -79,5 +80,60 @@ describe("Flow 10: View progression", () => {
     expect(screen.queryByText("No progress yet")).not.toBeInTheDocument();
     expect(screen.getByText("Back Squat")).toBeInTheDocument();
     expect(screen.getByText("Ready to go up")).toBeInTheDocument();
+  });
+
+  it("stops showing Classic Strength's readiness once you've already acted on it (D-014)", () => {
+    let session = buildStrengthSession(STRENGTH_PROGRAMME, "monday", { squats: 40 });
+    for (let setNumber = 1; setNumber <= 3; setNumber++) {
+      session = logStrengthSet(session, "squats", setNumber, { actualReps: 10, actualWeight: 40 });
+    }
+
+    useStrengthStore.setState({
+      // Already bumped to 42.5kg since that session — the nudge has nothing left to say.
+      currentWeights: { squats: 42.5 },
+      history: [
+        {
+          id: "strength-workout-1",
+          dateIso: new Date("2026-08-24T10:00:00Z").toISOString(),
+          workoutName: "Full Body 3× + Pull-Up",
+          workoutType: "classic_strength" as const,
+          durationMs: 40 * 60_000,
+          totalSets: 19,
+          setsCompleted: 3,
+          session,
+        },
+      ],
+    });
+
+    render(<ProgressPage />);
+    expect(screen.getByText("No progress yet")).toBeInTheDocument();
+  });
+
+  it("never seeds a readiness nudge from a light day (§6.6)", () => {
+    let session = buildStrengthSession(STRENGTH_PROGRAMME, "monday", { squats: 40 }, true);
+    for (const se of session.exercises) {
+      for (const set of se.sets) {
+        session = logStrengthSet(session, se.exercise.id, set.setNumber, { actualReps: 99, actualWeight: 40, actualDuration: 99 });
+      }
+    }
+
+    useStrengthStore.setState({
+      currentWeights: { squats: 40 },
+      history: [
+        {
+          id: "light-day-workout",
+          dateIso: new Date("2026-08-24T10:00:00Z").toISOString(),
+          workoutName: "Full Body 3× + Pull-Up",
+          workoutType: "classic_strength" as const,
+          durationMs: 40 * 60_000,
+          totalSets: session.exercises.flatMap((se) => se.sets).length,
+          setsCompleted: session.exercises.flatMap((se) => se.sets).length,
+          session,
+        },
+      ],
+    });
+
+    render(<ProgressPage />);
+    expect(screen.getByText("No progress yet")).toBeInTheDocument();
   });
 });
