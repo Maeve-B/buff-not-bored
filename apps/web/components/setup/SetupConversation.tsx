@@ -740,14 +740,17 @@ function DaysInput({ answers, onAnswer, skip }: { answers: NeedsAnswers; onAnswe
 function SessionMinutesInput({ answers, onAnswer, skip }: { answers: NeedsAnswers; onAnswer: (next: NeedsAnswers) => void; skip: React.ReactNode }) {
   const [recommendation, setRecommendation] = useState<SessionMinutesRecommendation | { error: string } | undefined>(undefined);
   const [loading, setLoading] = useState(false);
-  const current = answers.sessionMinutes;
+  const [picked, setPicked] = useState<number | undefined>(answers.sessionMinutes);
 
   async function recommend() {
     setLoading(true);
     try {
       const result = await recommendSessionLength(answers);
       setRecommendation(result);
-      if (!("error" in result)) onAnswer({ ...answers, sessionMinutes: result.minutes });
+      // Only pre-highlights it — still just one of the buttons below, same as any
+      // other single-choice question, so you see the reason before it's final and
+      // can tap a different length instead.
+      if (!("error" in result)) setPicked(result.minutes);
     } finally {
       setLoading(false);
     }
@@ -768,10 +771,10 @@ function SessionMinutesInput({ answers, onAnswer, skip }: { answers: NeedsAnswer
         <button
           key={String(value)}
           type="button"
-          aria-pressed={current === value}
+          aria-pressed={picked === value}
           onClick={() => onAnswer({ ...answers, sessionMinutes: value as number })}
           className={`rounded-lg border px-3 py-3 text-left text-sm font-semibold ${
-            current === value ? "border-accent-600 bg-accent-50 text-accent-700" : "border-slate-200 text-slate-800"
+            picked === value ? "border-accent-600 bg-accent-50 text-accent-700" : "border-slate-200 text-slate-800"
           }`}
         >
           {label}

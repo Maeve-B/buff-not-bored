@@ -206,6 +206,18 @@ describe("The setup conversation on Home (S-015)", () => {
     expect(screen.getByText("Question 16 of 16")).toBeInTheDocument();
   });
 
+  it("'Recommend one for me' shows the reason and highlights a length, but doesn't answer the question until you tap one (2026-12-23)", async () => {
+    const user = userEvent.setup();
+    const draft: NeedsConversationDraft = { answers: { goal: "strength", daysPerWeek: 2 }, stepId: "sessionMinutes", answered: ["goal"], paused: false };
+    render(<SetupConversation initialDraft={draft} exercises={exercises} />);
+    await tap(user, "Recommend one for me");
+    expect(await screen.findByText("Your longest planned session comes to about 60 minutes.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "60 minutes" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText(/How long do you have for each session\?/)).toBeInTheDocument(); // hasn't moved on yet
+    await tap(user, "60 minutes");
+    expect(screen.getByText(/Here's what I've got/)).toBeInTheDocument();
+  });
+
   it("goes back one question", async () => {
     const user = userEvent.setup();
     render(<SetupConversation initialDraft={undefined} exercises={exercises} />);
