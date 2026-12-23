@@ -23,7 +23,9 @@ export function ProgrammesScreen({ programme, exerciseNames }: { programme: Pres
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 className="text-lg font-bold text-slate-900">{programme.name}</h2>
-            <p className="mt-0.5 text-sm text-slate-500">{programme.sessions.length} sessions a week</p>
+            <p className="mt-0.5 text-sm text-slate-500">
+              {programme.sessions.length} session{programme.sessions.length === 1 ? "" : "s"} a week
+            </p>
           </div>
           <Badge tone="accent">Active</Badge>
         </div>

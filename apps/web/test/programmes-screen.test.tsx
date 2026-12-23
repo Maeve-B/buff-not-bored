@@ -28,11 +28,20 @@ describe("Programmes tab shows your real active programme (Discovered: was a har
     render(<ProgrammesScreen programme={activeProgramme} exerciseNames={exerciseNames} />);
 
     expect(screen.getByText("Full Body 3× + Pull-Up")).toBeInTheDocument();
-    expect(screen.getByText("1 sessions a week")).toBeInTheDocument();
+    expect(screen.getByText("1 session a week")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Monday · Squat and push" })).toBeInTheDocument();
     expect(screen.getByText("Back Squat — 3×6-10")).toBeInTheDocument();
     expect(screen.getByText("DB Bench Press — 3×8-12")).toBeInTheDocument();
     expect(screen.queryByText(/Week \d/)).not.toBeInTheDocument();
+  });
+
+  it("pluralises the session count", () => {
+    const threeSessionProgramme: PresetProgramme = {
+      ...activeProgramme,
+      sessions: [0, 1, 2].map((i) => ({ ...activeProgramme.sessions[0]!, id: `session-${i}` })),
+    };
+    render(<ProgrammesScreen programme={threeSessionProgramme} exerciseNames={exerciseNames} />);
+    expect(screen.getByText("3 sessions a week")).toBeInTheDocument();
   });
 
   it("offers a way to build a new programme", () => {
