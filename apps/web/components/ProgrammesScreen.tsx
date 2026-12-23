@@ -1,46 +1,52 @@
-"use client";
-
-import { getCurrentWeekNumberFor, getTrainingProgrammes, todayIso } from "@/lib/programme-service";
+import type { PresetProgramme, PresetSlot } from "@buff-not-bored/domain";
+import Link from "next/link";
 import { Badge } from "./ui/Badge";
 import { Card } from "./ui/Card";
 
-export function ProgrammesScreen() {
-  const programmes = getTrainingProgrammes();
-  const today = todayIso();
+/** "Back Squat — 3×6-10" / "Plank — 3×20-30s" — same shape ReviewProgrammeScreen.tsx shows before you accept a programme. */
+function slotLabel(slot: PresetSlot, exerciseNames: Record<string, string>): string {
+  const name = exerciseNames[slot.exerciseId] ?? slot.exerciseId;
+  const range = slot.reps ? `${slot.reps.min}-${slot.reps.max}` : slot.seconds ? `${slot.seconds.min}-${slot.seconds.max}s` : "";
+  return `${name} — ${slot.sets}×${range}`;
+}
 
+/**
+ * Your actual active programme (S-012's `PresetProgramme`, preset or
+ * generated) — whatever Strength itself runs, not an invented week plan.
+ * No weeks or progression shown: a rotation programme has neither (see
+ * BACKLOG.md's "Discovered" note on this tab).
+ */
+export function ProgrammesScreen({ programme, exerciseNames }: { programme: PresetProgramme; exerciseNames: Record<string, string> }) {
   return (
     <div className="flex flex-col gap-4">
-      {programmes.map((programme) => {
-        const weekNumber = getCurrentWeekNumberFor(programme, today);
-        const inProgress = weekNumber >= 1 && weekNumber <= programme.totalWeeks;
-        const clampedWeek = Math.max(1, Math.min(weekNumber, programme.totalWeeks));
+      <Card className="p-5">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-bold text-slate-900">{programme.name}</h2>
+            <p className="mt-0.5 text-sm text-slate-500">{programme.sessions.length} sessions a week</p>
+          </div>
+          <Badge tone="accent">Active</Badge>
+        </div>
+      </Card>
 
-        return (
-          <Card key={programme.id} className="p-5">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h2 className="text-lg font-bold text-slate-900">{programme.name}</h2>
-                {programme.description && <p className="mt-0.5 text-sm text-slate-500">{programme.description}</p>}
-              </div>
-              <Badge tone={inProgress ? "accent" : "neutral"}>
-                {inProgress ? `Week ${clampedWeek} of ${programme.totalWeeks}` : `${programme.totalWeeks} weeks`}
-              </Badge>
-            </div>
+      {programme.sessions.map((session) => (
+        <Card key={session.id} className="p-4">
+          <h3 className="text-sm font-bold text-slate-900">
+            {session.dayLabel} · {session.focus}
+          </h3>
+          <ul className="mt-2 flex flex-col gap-1 text-sm text-slate-700">
+            {session.slots.map((slot, index) => (
+              <li key={`${session.id}-${index}`}>{slotLabel(slot, exerciseNames)}</li>
+            ))}
+          </ul>
+        </Card>
+      ))}
 
-            <div className="mt-4 flex flex-col gap-2">
-              {programme.weeks.map((week) => (
-                <div
-                  key={week.weekNumber}
-                  className={`rounded-xl px-3 py-2 ${week.weekNumber === weekNumber ? "bg-accent-50" : "bg-slate-50"}`}
-                >
-                  <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Week {week.weekNumber}</p>
-                  <p className="text-sm text-slate-700">{week.workouts.map((w) => `${w.label}: ${w.name}`).join(" · ")}</p>
-                </div>
-              ))}
-            </div>
-          </Card>
-        );
-      })}
+      <p className="text-center text-sm text-slate-500">
+        <Link href="/programme/new" className="font-semibold underline underline-offset-2">
+          Build a new programme
+        </Link>
+      </p>
     </div>
   );
 }
