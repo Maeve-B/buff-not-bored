@@ -14,7 +14,14 @@ import { GYM_EQUIPMENT, JOINT_STRESS_TAGS, type GymEquipment, type JointStressTa
 export const NEEDS_GOALS = ["strength", "hypertrophy", "general_fitness"] as const;
 export type NeedsGoal = (typeof NEEDS_GOALS)[number];
 
-export const EMPHASES = ["glutes", "core", "pull_up"] as const;
+/**
+ * "Hourglass" and "inverted_triangle" (2026-12-23, Maeve/coordinator) describe
+ * training focus, not a body-shape promise (CLAUDE.md's body-composition
+ * guardrail): hourglass favours glutes, shoulders and upper back; inverted
+ * triangle favours shoulders, chest and upper back. See `programme-generator.ts`'s
+ * `FOCUS_MUSCLES`/`FOCUS_ACCESSORY_PATTERNS` for what that actually changes.
+ */
+export const EMPHASES = ["glutes", "core", "pull_up", "hourglass", "inverted_triangle"] as const;
 export type Emphasis = (typeof EMPHASES)[number];
 
 /** How long you've trained regularly. "none" (2026-12-23) covers someone who hasn't started yet. */

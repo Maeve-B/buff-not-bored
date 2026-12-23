@@ -10,12 +10,15 @@ import {
   saveNeedsProfile,
 } from "@buff-not-bored/db";
 import {
+  conversationStep,
   EXERCISES,
   NeedsProfileValidationError,
   profileFromAnswers,
+  STEP_IDS,
   type NeedsAnswers,
   type NeedsConversationDraft,
   type NeedsProfileIssue,
+  type StepId,
 } from "@buff-not-bored/domain";
 
 const LIBRARY_IDS: ReadonlySet<string> = new Set(EXERCISES.map((exercise) => exercise.id));
@@ -59,10 +62,23 @@ export type FinishConversationResult = { ok: true } | { ok: false; issues: Needs
  * when this run started. Without this, a profile edit made elsewhere
  * (another tab, or between "Not now" and coming back) would be silently
  * reverted by a long-paused run still carrying the old answer.
+ *
+ * `universe` (2026-12-23, /code-review) matters here for exactly one case:
+ * "build a new programme" seeds `answers` with the *whole* saved profile at
+ * page load, as a display value for its own, unasked questions — not
+ * because this run answered them. Without filtering to what `universe`
+ * actually asks, that stale seed would win over the freshly re-fetched
+ * `current` below, silently reverting a profile edit made elsewhere while
+ * this run sat open. Defaults to every step (full onboarding, or Settings,
+ * where every answer given really was asked this run).
  */
-export async function finishConversation(answers: NeedsAnswers): Promise<FinishConversationResult> {
+export async function finishConversation(answers: NeedsAnswers, universe: readonly StepId[] = STEP_IDS): Promise<FinishConversationResult> {
   const current = await getNeedsProfile();
-  const result = profileFromAnswers(current ? { ...current, ...answers } : answers, LIBRARY_IDS);
+  const askedFields = new Set(universe.map((id) => conversationStep(id).field).filter((field): field is keyof NeedsAnswers => field !== undefined));
+  const scopedAnswers = current
+    ? (Object.fromEntries(Object.entries(answers).filter(([field]) => askedFields.has(field as keyof NeedsAnswers))) as NeedsAnswers)
+    : answers;
+  const result = profileFromAnswers(current ? { ...current, ...scopedAnswers } : answers, LIBRARY_IDS);
   if (!result.profile) return { ok: false, issues: result.issues };
   try {
     await saveNeedsProfile(result.profile);

@@ -8,7 +8,13 @@ export const GOAL_LABELS: Record<NeedsGoal, string> = {
   general_fitness: "General fitness",
 };
 
-export const EMPHASIS_LABELS: Record<Emphasis, string> = { glutes: "Glutes", core: "Core", pull_up: "Pull-up" };
+export const EMPHASIS_LABELS: Record<Emphasis, string> = {
+  glutes: "Glutes",
+  core: "Core",
+  pull_up: "Pull-up",
+  hourglass: "Hourglass (glutes, shoulders, upper back)",
+  inverted_triangle: "Inverted triangle (shoulders, chest, upper back)",
+};
 
 export const GENDER_LABELS: Record<Gender, string> = {
   female: "Female",

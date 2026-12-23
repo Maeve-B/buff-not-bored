@@ -148,6 +148,7 @@ describe("The setup conversation on Home (S-015)", () => {
     await tap(user, "Save");
     expect(finishConversation).toHaveBeenCalledWith(
       expect.objectContaining({ goal: "hypertrophy", daysPerWeek: 3, preferredDays: [1, 3, 5], avoidExerciseIds: ["lunges"], equipment: ["barbell", "dumbbells"] }),
+      expect.anything(),
     );
     expect(await screen.findByText("Saved. Your programme comes next.")).toBeInTheDocument();
 

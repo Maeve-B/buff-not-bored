@@ -83,6 +83,8 @@ const GOAL_PHRASES: Array<{ phrase: RegExp; goal: NeedsGoal }> = [
 
 const EMPHASIS_PHRASES: Array<{ phrase: RegExp; emphasis: Emphasis }> = [
   { phrase: /\bpull[\s-]?up\b/, emphasis: "pull_up" },
+  { phrase: /\bhourglass\b/, emphasis: "hourglass" },
+  { phrase: /\binverted[\s-]?triangle\b/, emphasis: "inverted_triangle" },
   { phrase: /\bglute/, emphasis: "glutes" },
   { phrase: /\b(core|abs|six[\s-]?pack)\b/, emphasis: "core" },
 ];
@@ -237,6 +239,12 @@ function goalSummary(goal: NeedsGoal): string {
 }
 
 function emphasisSummary(emphasis: Emphasis): string {
-  const labels: Record<Emphasis, string> = { glutes: "Glutes", core: "Core", pull_up: "Pull-up" };
+  const labels: Record<Emphasis, string> = {
+    glutes: "Glutes",
+    core: "Core",
+    pull_up: "Pull-up",
+    hourglass: "Hourglass",
+    inverted_triangle: "Inverted triangle",
+  };
   return labels[emphasis];
 }

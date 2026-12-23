@@ -19,7 +19,9 @@ import {
   GENDERS,
   GYM_EQUIPMENT,
   JOINT_STRESS_TAGS,
+  MAX_AGE,
   MAX_DAYS_PER_WEEK,
+  MIN_AGE,
   MIN_DAYS_PER_WEEK,
   NEEDS_GOALS,
   nextStepId,
@@ -351,7 +353,7 @@ export function SetupConversation({
   async function save() {
     setFinishing(true);
     await saving.current; // so a place-save can't land after the conversation is finished
-    const result = await finishConversation(answers);
+    const result = await finishConversation(answers, universe);
     setFinishing(false);
     if (result.ok) {
       setDone(true);
@@ -696,8 +698,8 @@ function AgeInput({ answers, onAnswer, skip }: { answers: NeedsAnswers; onAnswer
   const [problem, setProblem] = useState<string | undefined>(undefined);
   function done() {
     const age = Number(text);
-    if (text.trim().length === 0 || !Number.isInteger(age) || age <= 0) {
-      setProblem("Enter your age, or skip.");
+    if (text.trim().length === 0 || !Number.isInteger(age) || age < MIN_AGE || age > MAX_AGE) {
+      setProblem(`Age should be ${MIN_AGE}–${MAX_AGE}, or skip.`);
       return;
     }
     onAnswer({ ...answers, age });

@@ -147,3 +147,57 @@ describe("generateProgramme — Maeve's profile compared with Preset Programme 1
     expect(usedIds).toContain("squats");
   });
 });
+
+describe("generateProgramme — Hourglass and Inverted triangle focus (2026-12-23)", () => {
+  const byId = new Map(EXERCISES.map((exercise) => [exercise.id, exercise]));
+  const noEmphasis: NeedsProfile = { ...maeveProfile, emphasis: undefined };
+
+  function totalSetsFor(profile: NeedsProfile, muscles: string[]): number {
+    const programme = generateProgramme(profile, EXERCISES);
+    return programme.sessions
+      .flatMap((session) => session.slots)
+      .filter((slot) => byId.get(slot.exerciseId)!.primaryMuscles.some((m) => muscles.includes(m)))
+      .reduce((total, slot) => total + slot.sets, 0);
+  }
+
+  function totalSetsPerSession(profile: NeedsProfile): number[] {
+    const programme = generateProgramme(profile, EXERCISES);
+    return programme.sessions.map((session) => session.slots.reduce((total, slot) => total + slot.sets, 0));
+  }
+
+  it("gives a Hourglass week measurably more glute/shoulder/upper-back work than the same profile with no focus", () => {
+    const focusMuscles = ["glutes", "lateral_deltoids", "anterior_deltoids", "rear_deltoids", "upper_back"];
+    const withFocus = totalSetsFor({ ...maeveProfile, emphasis: "hourglass" }, focusMuscles);
+    const without = totalSetsFor(noEmphasis, focusMuscles);
+    expect(withFocus).toBeGreaterThan(without);
+  });
+
+  it("gives an Inverted triangle week measurably more shoulder/chest/upper-back work than the same profile with no focus", () => {
+    const focusMuscles = ["lateral_deltoids", "anterior_deltoids", "rear_deltoids", "chest", "upper_chest", "upper_back"];
+    const withFocus = totalSetsFor({ ...maeveProfile, emphasis: "inverted_triangle" }, focusMuscles);
+    const without = totalSetsFor(noEmphasis, focusMuscles);
+    expect(withFocus).toBeGreaterThan(without);
+  });
+
+  it("doesn't change how many sets a session has compared with any other emphasis today, just which exercises fill them", () => {
+    // An emphasis (new or existing) always adds one more accessory slot than no emphasis at all —
+    // that's unchanged by this feature. The guarantee this feature adds is that Hourglass/Inverted
+    // triangle add no *more* than an existing emphasis already does.
+    const existingEmphasisSets = totalSetsPerSession({ ...maeveProfile, emphasis: "glutes" });
+    expect(totalSetsPerSession({ ...maeveProfile, emphasis: "hourglass" })).toEqual(existingEmphasisSets);
+    expect(totalSetsPerSession({ ...maeveProfile, emphasis: "inverted_triangle" })).toEqual(existingEmphasisSets);
+  });
+
+  it("still passes the §6.4 rule checker — a focus preference never overrides a rule", () => {
+    for (const emphasis of ["hourglass", "inverted_triangle"] as const) {
+      const programme = generateProgramme({ ...maeveProfile, emphasis }, EXERCISES);
+      const result = checkProgramme(programme, EXERCISES, {
+        equipment: maeveProfile.equipment,
+        limitations: maeveProfile.limitations,
+        avoidExerciseIds: maeveProfile.avoidExerciseIds,
+      });
+      expect(result.violations).toEqual([]);
+      expect(result.passed).toBe(true);
+    }
+  });
+});

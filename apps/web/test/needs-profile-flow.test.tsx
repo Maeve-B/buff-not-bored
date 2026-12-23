@@ -76,9 +76,10 @@ describe("Your fitness profile in Settings (2026-12-22, replaces 'Your training 
         equipment: ["dumbbells", "bench"],
         limitations: ["knee"],
       }),
+      expect.anything(),
     );
-    expect(finishConversation).toHaveBeenCalledWith(expect.not.objectContaining({ goal: expect.anything() }));
-    expect(finishConversation).toHaveBeenCalledWith(expect.not.objectContaining({ daysPerWeek: expect.anything() }));
+    expect(finishConversation).toHaveBeenCalledWith(expect.not.objectContaining({ goal: expect.anything() }), expect.anything());
+    expect(finishConversation).toHaveBeenCalledWith(expect.not.objectContaining({ daysPerWeek: expect.anything() }), expect.anything());
     expect(await screen.findByText("Saved to your fitness profile.")).toBeInTheDocument();
     expect(screen.getByText("Your current programme stays as it is — this doesn't rebuild it.")).toBeInTheDocument();
   });

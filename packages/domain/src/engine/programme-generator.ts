@@ -50,7 +50,7 @@
  * eligible library can support, without hard-coding which day does what.
  */
 
-import type { Exercise, PrimaryPattern } from "../entities/exercise.js";
+import type { Exercise, Muscle, PrimaryPattern } from "../entities/exercise.js";
 import { deriveTrainingStatus, type Emphasis, type NeedsGoal, type NeedsProfile, type TrainingStatus } from "../entities/needs-profile.js";
 import type { PresetProgramme, PresetSession, PresetSlot, TargetRange } from "../entities/preset-programme.js";
 import { CORE_PATTERNS, isEligible, LOWER_BODY_PATTERNS, PULL_PATTERNS, PUSH_PATTERNS } from "./programme-checker.js";
@@ -94,7 +94,12 @@ function indexRank(library: Exercise[]): Map<string, number> {
  * Candidates for one of `patterns`, cycling the pattern itself by
  * `dayIndex` so a bucket with more than one eligible pattern (lower body,
  * push, pull) doesn't always reach for the same one, then cycling *which*
- * exercise within that pattern by `dayIndex` too. Favourites sort first.
+ * exercise within that pattern by `dayIndex` too. Favourites sort first,
+ * then — when `preferMuscles` is given (Hourglass/Inverted triangle,
+ * 2026-12-23) — an exercise that trains one of those muscles, as a
+ * tiebreaker only: this never changes *which pattern* gets picked (so it
+ * can't touch the weekly squat/hinge/push/pull coverage rule, §6.4 rule
+ * 3), only which already-eligible exercise within that pattern fills it.
  * Falls back through the remaining patterns in the bucket, in cycle
  * order, before giving up — an empty result means nothing in the
  * (already filtered-to-eligible) pool matches any pattern in the bucket.
@@ -106,6 +111,7 @@ function pickForBucket(
   favourites: ReadonlySet<string>,
   exclude: ReadonlySet<string>,
   rank: Map<string, number>,
+  preferMuscles?: ReadonlySet<Muscle>,
 ): Exercise | undefined {
   for (let offset = 0; offset < patterns.length; offset++) {
     const pattern = patterns[(dayIndex + offset) % patterns.length]!;
@@ -113,7 +119,12 @@ function pickForBucket(
       .filter((exercise) => exercise.movementPattern === pattern && !exclude.has(exercise.id))
       .sort((a, b) => {
         const favouriteDiff = Number(favourites.has(b.id)) - Number(favourites.has(a.id));
-        return favouriteDiff !== 0 ? favouriteDiff : rank.get(a.id)! - rank.get(b.id)!;
+        if (favouriteDiff !== 0) return favouriteDiff;
+        if (preferMuscles) {
+          const focusDiff = Number(b.primaryMuscles.some((m) => preferMuscles.has(m))) - Number(a.primaryMuscles.some((m) => preferMuscles.has(m)));
+          if (focusDiff !== 0) return focusDiff;
+        }
+        return rank.get(a.id)! - rank.get(b.id)!;
       });
     if (candidates.length > 0) return candidates[dayIndex % candidates.length];
   }
@@ -157,6 +168,8 @@ function buildSession(
   const usedToday = new Set<string>();
   const built: BuiltSlot[] = [];
   const explanations: string[] = [];
+  const focusMuscles = profile.emphasis ? FOCUS_MUSCLES[profile.emphasis] : undefined;
+  const focusMuscleSet = focusMuscles ? new Set(focusMuscles) : undefined;
 
   const required: Array<{ bucketName: string; patterns: readonly PrimaryPattern[] }> = [
     { bucketName: "a lower-body exercise", patterns: LOWER_BODY_PATTERNS },
@@ -165,7 +178,7 @@ function buildSession(
   ];
 
   for (const { bucketName, patterns } of required) {
-    const exercise = pickForBucket(patterns, compoundPool, dayIndex, favourites, usedToday, rank);
+    const exercise = pickForBucket(patterns, compoundPool, dayIndex, favourites, usedToday, rank, focusMuscleSet);
     if (!exercise) {
       explanations.push(`${DAY_LABELS[dayIndex] ?? `Day ${dayIndex + 1}`}: no eligible exercise covers ${bucketName} — explained gap, not a failure.`);
       continue;
@@ -186,23 +199,49 @@ function buildSession(
     explanations.push(`${DAY_LABELS[dayIndex] ?? `Day ${dayIndex + 1}`}: ${core.name} for core.`);
   }
 
-  // One general arms/shoulders accessory, for balance and variety.
-  const accessoryPatterns: readonly PrimaryPattern[] = ["elbow_flexion", "elbow_extension", "shoulder_raise"];
-  const accessory = pickForBucket(accessoryPatterns, isolationPool, dayIndex, favourites, usedToday, rank);
+  /**
+   * The two accessory slots. For Hourglass/Inverted triangle (2026-12-23)
+   * both point at that emphasis's own broader pattern set
+   * (`FOCUS_ACCESSORY_PATTERNS`), one pattern apart so the two slots don't
+   * repeat, and that offset itself shifts by `dayIndex` — across a week
+   * every pattern in the set gets a session, not just the first one.
+   * Every other emphasis (or none) keeps the original fixed general
+   * accessory plus its own single emphasis pattern, unchanged.
+   */
+  const focusAccessoryPatterns = profile.emphasis ? FOCUS_ACCESSORY_PATTERNS[profile.emphasis] : undefined;
+
+  const firstAccessoryPatterns: readonly PrimaryPattern[] = focusAccessoryPatterns ?? ["elbow_flexion", "elbow_extension", "shoulder_raise"];
+  const accessory = pickForBucket(firstAccessoryPatterns, isolationPool, dayIndex, favourites, usedToday, rank, focusMuscleSet);
   if (accessory && !conflictsWithPrevious(accessory, built.at(-1)?.exercise)) {
     usedToday.add(accessory.id);
     built.push(buildSlot(accessory, scheme, sets));
-    explanations.push(`${DAY_LABELS[dayIndex] ?? `Day ${dayIndex + 1}`}: ${accessory.name} as an accessory.`);
+    explanations.push(
+      focusAccessoryPatterns
+        ? `${DAY_LABELS[dayIndex] ?? `Day ${dayIndex + 1}`}: ${accessory.name} for your ${profile.emphasis!.replace("_", " ")} focus.`
+        : `${DAY_LABELS[dayIndex] ?? `Day ${dayIndex + 1}`}: ${accessory.name} as an accessory.`,
+    );
+  } else if (focusAccessoryPatterns) {
+    explanations.push(
+      `${DAY_LABELS[dayIndex] ?? `Day ${dayIndex + 1}`}: no eligible exercise covers your ${profile.emphasis!.replace("_", " ")} focus today — explained gap, not a failure.`,
+    );
   }
 
   // One more accessory matching the profile's emphasis, if it has one.
   if (profile.emphasis) {
-    const emphasisPatterns = EMPHASIS_PATTERNS[profile.emphasis];
-    const emphasisExercise = pickForBucket(emphasisPatterns, isolationPool, dayIndex, favourites, usedToday, rank);
+    const secondAccessoryPatterns = focusAccessoryPatterns
+      ? [focusAccessoryPatterns[(dayIndex + 1) % focusAccessoryPatterns.length]!]
+      : EMPHASIS_PATTERNS[profile.emphasis];
+    const emphasisExercise = secondAccessoryPatterns
+      ? pickForBucket(secondAccessoryPatterns, isolationPool, dayIndex, favourites, usedToday, rank, focusMuscleSet)
+      : undefined;
     if (emphasisExercise && !conflictsWithPrevious(emphasisExercise, built.at(-1)?.exercise)) {
       usedToday.add(emphasisExercise.id);
       built.push(buildSlot(emphasisExercise, scheme, sets));
-      explanations.push(`${DAY_LABELS[dayIndex] ?? `Day ${dayIndex + 1}`}: ${emphasisExercise.name} for your ${profile.emphasis.replace("_", " ")} emphasis.`);
+      explanations.push(`${DAY_LABELS[dayIndex] ?? `Day ${dayIndex + 1}`}: ${emphasisExercise.name} for your ${profile.emphasis.replace("_", " ")} ${focusAccessoryPatterns ? "focus" : "emphasis"}.`);
+    } else if (focusAccessoryPatterns) {
+      explanations.push(
+        `${DAY_LABELS[dayIndex] ?? `Day ${dayIndex + 1}`}: no further eligible exercise covers your ${profile.emphasis.replace("_", " ")} focus today — explained gap, not a failure.`,
+      );
     }
   }
 
@@ -221,11 +260,40 @@ function buildSession(
   };
 }
 
-/** Which isolation pattern(s) a profile's optional emphasis (§6.1) favours, beyond the exercises a session already covers. */
-const EMPHASIS_PATTERNS: Record<Emphasis, readonly PrimaryPattern[]> = {
+/**
+ * Which isolation pattern(s) a profile's optional emphasis (§6.1) favours,
+ * beyond the exercises a session already covers. Only the original three
+ * emphases use this — Hourglass and Inverted triangle (2026-12-23) use
+ * `FOCUS_ACCESSORY_PATTERNS` and `FOCUS_MUSCLES` instead (see `buildSession`).
+ */
+const EMPHASIS_PATTERNS: Partial<Record<Emphasis, readonly PrimaryPattern[]>> = {
   glutes: ["hip_extension"],
   core: ["anti_extension", "anti_rotation", "lateral_flexion", "rotation"],
   pull_up: ["vertical_pull"],
+};
+
+/**
+ * The muscles Hourglass and Inverted triangle (2026-12-23) favour, as a
+ * tiebreaker inside `pickForBucket` — described purely as training focus,
+ * never a body-shape promise (CLAUDE.md's body-composition guardrail).
+ * Hourglass: Maeve's own words were "where you focus on glutes and
+ * shoulders and upper back". Inverted triangle: shoulders, chest and
+ * upper back (the coordinator's reading, not yet corrected by Maeve).
+ */
+const FOCUS_MUSCLES: Partial<Record<Emphasis, readonly Muscle[]>> = {
+  hourglass: ["glutes", "lateral_deltoids", "anterior_deltoids", "rear_deltoids", "upper_back"],
+  inverted_triangle: ["lateral_deltoids", "anterior_deltoids", "rear_deltoids", "chest", "upper_chest", "upper_back"],
+};
+
+/**
+ * The patterns Hourglass and Inverted triangle rotate both accessory
+ * slots across (one pattern apart, shifting by day — see `buildSession`),
+ * so every focus area gets a session across the week rather than just
+ * one of them getting the only accessory slot that matches.
+ */
+const FOCUS_ACCESSORY_PATTERNS: Partial<Record<Emphasis, readonly PrimaryPattern[]>> = {
+  hourglass: ["hip_extension", "shoulder_raise", "horizontal_pull"],
+  inverted_triangle: ["shoulder_raise", "horizontal_push", "horizontal_pull"],
 };
 
 /**
