@@ -11,6 +11,7 @@ import {
   buildPresetStrengthSession,
   EXERCISES,
   findPresetSession,
+  isSetLogged,
   nextPresetSession,
   painSwapsForSession,
   PRESET_PROGRAMME_1,
@@ -150,6 +151,27 @@ export function logStrengthSet(
       };
     }),
   };
+}
+
+/**
+ * For each Classic Strength exercise ever logged in this tab, the most
+ * recent `StrengthExercise` snapshot it was logged against — the readiness
+ * engine (`assessReadiness`) can judge these directly, same as the
+ * completion screen does for the session you just finished. Mirrors
+ * `workout-service.ts`'s `getLatestLoggedPerformances` for Circuit.
+ */
+export function getLatestLoggedStrengthPerformances(history: CompletedStrengthWorkout[]): StrengthExercise[] {
+  const latest = new Map<string, StrengthExercise>();
+  // `history` is newest-first (the store prepends on completion) — keep the first (=latest) one seen per exercise id.
+  for (const workout of history) {
+    for (const strengthExercise of workout.session.exercises) {
+      const exerciseId = strengthExercise.exercise.id;
+      if (!latest.has(exerciseId) && strengthExercise.sets.some(isSetLogged)) {
+        latest.set(exerciseId, strengthExercise);
+      }
+    }
+  }
+  return [...latest.values()];
 }
 
 export function toHistoryEntry(workout: CompletedStrengthWorkout): HistoryEntry {
