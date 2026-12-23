@@ -48,6 +48,37 @@
 21. ![Opens straight on the goal question — no form screen first, and nothing pre-chosen](21-build-new-programme-goal-not-preselected.png)
 22. ![Answering goal goes straight to the next programme question](22-build-new-programme-emphasis-next.png)
 
+## What's new since the last review (2026-12-23)
+
+Everything that was deliberately left for later in the first pass is built now: the equipment "where do you train?" rework, the combined days question, "recommend a session length for me", training kind/pregnancy/name/age/gender (already shipped overnight and screenshotted separately — not repeated here), and Hourglass/Inverted triangle. These screens replace screens 11–13 above (the old separate "Days a week"/"Preferred days"/"Session length" questions) and extend the equipment question — everything else in this pack is unchanged.
+
+23. ![Equipment is now "Where do you train?" first — At home, or Gym](23-equipment-where-do-you-train.png)
+24. ![Tapping "Gym" answers it as fully equipped, no checklist follows](24-equipment-gym-confirmed.png)
+25. ![Tapping "At home" shows a short real checklist — squat rack (counts as rack + barbell), and now a separate "Barbell" tick (a code-review fix, see below) so a bare barbell with no rack isn't lost](25-equipment-home-checklist-with-barbell-option.png)
+26. ![Days a week and preferred days are now one question — tick specific days, or just say how many if it doesn't matter which](26-days-combined-question-empty.png)
+27. ![Ticking specific days sets the count too — the "how many" buttons disappear once any day is ticked](27-days-combined-question-ticked.png)
+28. ![Session length now offers "Recommend one for me" beside the five lengths](28-session-length-before-recommend.png)
+29. ![Tapping it shows the reason and highlights a length — it's still just one of the buttons, so you see why before it's final and can tap a different one instead](29-session-length-recommended-reason-shown.png)
+30. ![Hourglass and Inverted triangle, the two new focus options, each with what they mean right there](30-emphasis-hourglass-inverted-triangle-options.png)
+31. ![The pregnancy/post-natal question, unchanged from the first pass, shown again here for context](31-pregnancy-question.png)
+32. ![Answering "Pregnant"](32-pregnancy-answered.png)
+33. ![What it leads to: the programme review screen refuses to generate, with advice to see a doctor or a qualified trainer instead — the same block that was already shipped and screenshotted as a message; this shows it in the actual screen it appears on](33-programme-review-pregnancy-blocked.png)
+
+### Hourglass vs. Inverted triangle vs. no focus — how big the difference actually is
+
+Real output from the generator, same profile (hypertrophy, 3 days a week, full equipment, everything else default) — only the focus option changes:
+
+- **No focus**, three sessions: Back Squat/Bench Press/Row/Plank/Curl · RDL-to-upright-row/Shoulder Press/Lat Pulldown/Pallof Press/Tricep Kickbacks · Hip Thrust Machine/Incline Press/Cable Row/Side Plank/Lateral Raises.
+- **Hourglass** turns the plain Back Squat into Sumo Squats (more glute-biased) and repoints the accessory work at glutes/shoulders/upper back: Glute Bridge and Lateral Raises replace the Curl; Front Raises, Face Pull and Cable Kickback replace generic arm work across the week.
+- **Inverted triangle** does the same for shoulders/chest/upper back: Bench Flyes and Lateral Raises replace the Curl and Tricep Kickbacks.
+- **The size of the difference**: across the week, sets landing on Hourglass's target muscles (glutes, shoulders, upper back) go from **15 with no focus to 39 with Hourglass picked** — more than double. Sets on Inverted triangle's target muscles (shoulders, chest, upper back) go from **15 with no focus to 36 with Inverted triangle picked**. Total sets per session is unchanged either way (nothing is added, only redirected) — this is the full size of what the lighter, this-week version can do; the bigger "genuinely more volume" version is logged in `BACKLOG.md`'s Discovered section as future work.
+
+### Two real bugs found and fixed only by running the app
+
+- `/code-review` caught, and running the app then confirmed: the home equipment checklist only let "Squat rack" carry a barbell, so a saved profile with a bare barbell and no rack would open correctly unticked, and tapping Done would silently drop the barbell. Fixed with a separate "Barbell" tick (screen 25).
+- Exporting the pregnancy check as a plain function from a `"use server"` file broke the whole app at build time — Next.js requires every export of a `"use server"` file to be async. `pnpm test` and `pnpm typecheck` both stayed green throughout, since neither loads that file through webpack; only starting the real dev server to take these screenshots caught it. Fixed by moving the check into its own plain module. Worth knowing for next time: a small helper can't just ride along in a Server Actions file, however tempting.
+- Also caught by actually clicking through this flow (not by any test): tapping "Recommend one for me" answered the session-length question immediately, the same way tapping a length would — so once you'd already reached the summary once, the reason was never actually seen before the question disappeared. Fixed: it only pre-highlights a length and shows the reason now; you still tap a length to confirm, same as every other question.
+
 ## How to try it yourself
 
 - `pnpm --filter @buff-not-bored/web dev`, then open the app.
@@ -59,4 +90,4 @@
 - Kept to plain, unstyled layout throughout (design-first screen, per the agent guide) — styling is a separate pass later, same as the rest of the setup conversation.
 - "Build a new programme"'s goal question offers three goals (Get stronger / Build muscle / General fitness) — it doesn't show the Start screen's fourth "Circuits" chip, because that chip was never a real goal to begin with; it's a shortcut straight to the fixed Circuit workout that bypasses the generator entirely, something only the Start screen's own form ever offered. Not new to this slice, just more visible now; lines up with the already-discussed, deferred direction of dropping Circuits as a goal chip.
 - Known gap, flagged not fixed (`/code-review`, pre-existing, more reachable now that Settings shares the same save path): saving any fitness-profile edit still unconditionally clears a shared "paused build a new programme" draft, even an unrelated one left paused elsewhere. Needs its own, larger fix later.
-- Left out of this slice on purpose, since it was already large: the equipment "where do you train?" rework; splitting Cardio/Classes out and dropping Machines; "Hourglass"/"Inverted triangle" as named focus options (and the generator change behind them); pregnancy/post-natal handling; name/age/gender; a "recommend a session length for me" option; and combining the days-a-week and preferred-days steps into one. Each of these is noted in `BACKLOG.md` (S-024) so nothing gets lost.
+- Everything that was originally left out of this slice (equipment rework, Cardio/Classes split, Hourglass/Inverted triangle, pregnancy/post-natal, name/age/gender, "recommend a session length for me", combining the days questions) is now built — see "What's new since the last review" above and `BACKLOG.md` (S-024) for the full detail.
