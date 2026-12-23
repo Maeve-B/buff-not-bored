@@ -11,15 +11,19 @@ import {
   buildPresetStrengthSession,
   EXERCISES,
   findPresetSession,
+  isSetLogged,
   nextPresetSession,
   painSwapsForSession,
   PRESET_PROGRAMME_1,
   presetSessionName,
   prescribeStrengthWeights,
+  readinessFromLastTime,
   type JointStressTag,
+  type LastTimeOnExercise,
   type PainSwap,
   type PresetProgramme,
   type PresetSession,
+  type Readiness,
   startingWeightToRecord,
   type CurrentWeights,
   type StrengthExercise,
@@ -150,6 +154,48 @@ export function logStrengthSet(
       };
     }),
   };
+}
+
+/**
+ * For each Classic Strength exercise ever logged in this tab: whether it's
+ * still ready to go up, the same "last time" check the overview's nudge
+ * uses (`readinessFromLastTime`, D-014) — ready only if nothing's changed
+ * since (so a weight you've already bumped doesn't keep reading as ready
+ * here, same as it stops nudging on the overview). `currentWeights` is
+ * what the nudge compares against; pass the same weights the Strength tab
+ * itself is using.
+ */
+export function getLatestStrengthReadiness(
+  history: CompletedStrengthWorkout[],
+  currentWeights: CurrentWeights,
+): { strengthExercise: StrengthExercise; readiness: Extract<Readiness, { kind: "ready" }> }[] {
+  const seen = new Set<string>();
+  const results: { strengthExercise: StrengthExercise; readiness: Extract<Readiness, { kind: "ready" }> }[] = [];
+  // `history` is newest-first (the store prepends on completion) — keep the first (=latest) one seen per exercise id.
+  // A light day never seeds a future nudge (§6.6), same exclusion as strength-store.ts's `lastTimeFrom`.
+  for (const workout of history) {
+    if (workout.session.isLightDay) continue;
+    for (const strengthExercise of workout.session.exercises) {
+      const exerciseId = strengthExercise.exercise.id;
+      if (seen.has(exerciseId) || !strengthExercise.sets.some(isSetLogged)) continue;
+      seen.add(exerciseId);
+
+      const liveWeight = currentWeights[exerciseId];
+      const current: StrengthExercise = {
+        ...strengthExercise,
+        recommendation: liveWeight !== undefined ? { baseWeight: liveWeight, adjustments: [], finalWeight: liveWeight } : undefined,
+      };
+      const last: LastTimeOnExercise = {
+        workoutId: workout.id,
+        dateIso: workout.dateIso,
+        weight: strengthExercise.recommendation?.baseWeight,
+        sets: strengthExercise.sets.map(({ actualReps, actualDuration, actualWeight }) => ({ actualReps, actualDuration, actualWeight })),
+      };
+      const readiness = readinessFromLastTime(current, last);
+      if (readiness) results.push({ strengthExercise, readiness });
+    }
+  }
+  return results;
 }
 
 export function toHistoryEntry(workout: CompletedStrengthWorkout): HistoryEntry {
