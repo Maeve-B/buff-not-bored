@@ -233,6 +233,22 @@ _Spec §5.1, §5.2, §6.6, §12 Phase 1 items 9, 10 and 13; decision 9 (D-018). 
 - Depends on: none (reuses Strength/Circuit, and the generator from S-011, as they stand)
 - Done when: Maeve's seen the screenshots and approved; then open and merge its PR.
 
+### S-025 · Progress tab missed Classic Strength entirely — status: done (PR #40, merged)
+- Epic: bug fix, found by another thread while testing end to end · Spec: §7.4
+- Screens: Progress — no screen change, a data-source fix
+- Design-first: no (same cards, same look)
+- Depends on: nothing
+- Notes: Progress said "No progress yet" even right after logging weighted sets on a Classic Strength session, because it only ever read the Circuit flow's in-tab history — Classic Strength's own history (and its "ready to go up" readiness, already shown on its own completion screen) never reached this tab at all. Fixed: Progress now also reads Classic Strength's history and shows each exercise's readiness the same way the completion screen and the overview's nudge do — clearing once you've already changed the weight (same "last time" check as the nudge, D-014), and never triggering from a light day (§6.6). `/code-review` (high) caught both of those before merging.
+- Done when: logging a "ready to go up" Classic Strength set shows it on Progress too. ✅
+
+### S-026 · Programmes tab shows your real active programme — status: built, awaiting Maeve's review (branch `feature/programmes-tab-real-programme`)
+- Epic: Discovered (flagged during S-020, 2026-12-22) · Spec: §9.3
+- Screens: Programmes — now your active programme's name, sessions a week, and each session's exercises with sets × reps/seconds; a "Build a new programme" link
+- Design-first: no (plain content fix, same cards as everywhere else; you said you'd design this tab later)
+- Depends on: S-010 ✅, S-012 ✅ (the `PresetProgramme` model and "your active programme" that Strength and Home already run on)
+- Notes: Programmes previously showed an old, unrelated hardcoded "8 Week Strength" sample plan, built entirely on the older multi-week `TrainingProgramme` model — nothing to do with what Strength actually runs. Replaced with the real active programme (same `loadActiveProgramme` Strength and Home use): no invented weeks or progression, since a rotation programme has neither. Old `apps/web/lib/programme-service.ts` (the unused `TrainingProgramme` glue) removed along with it — nothing else referenced it.
+- Done when: Programmes always matches what Strength would actually run, with every exercise's real sets and reps. Screenshots: `reviews/programmes-tab/REVIEW.md` — waiting on Maeve before opening its PR.
+
 ## Discovered (untriaged)
 - The rule checker's "core" coverage gap fires at both session and weekly scope for the same reason (no compound core exercise exists yet) — S-013's review screen should group explained gaps by pattern before showing them, not list each scope's copy of the same gap (from S-010, see `programme-checker.ts`'s doc comment and D-023).
 - Weight history has no pagination yet (from PR #6).
@@ -242,7 +258,7 @@ _Spec §5.1, §5.2, §6.6, §12 Phase 1 items 9, 10 and 13; decision 9 (D-018). 
 - §9.1 has no knee-flexion movement pattern, so Leg Curl is filed under hinge (S-003). Propose adding one to the spec.
 - Assisted Pull-Up and Assisted Dead Hang are alone in their swap groups until the library expansion adds band-assisted and negative pull-ups (§10.2). Swap has nothing to offer them yet.
 - The exercise page offers a weight box even for unloaded exercises (Plank, Captain's Chair Knee Raise).
-- Programmes still shows the old seeded "8 Week Strength" (Mon/Wed) while Strength runs Preset 1. Home itself was fixed in S-020 (2026-12-22); the Programmes tab still needs the same treatment, and it's a bigger one — it's built entirely on the older multi-week `TrainingProgramme` model (resolveTodaysScheduledWorkout, weeks), not the rotation-based `PresetProgramme` model (S-010) that Strength and the generator actually use. There's no week concept to show for a rotation programme, so this isn't a drop-in fix.
+- Programmes tab: see S-026 below — built, awaiting Maeve's review.
 - `pnpm test` empties the local database: packages/db's integration tests clear every table before each test (pre-existing). Point tests at their own database so your local data survives.
 - Saved Strength sets record only the bottom of the rep range as their target; the full range lives in the programme. History and Progress may want the range later.
 - The Strength summary's "progression recommendations" still come from the old engine; S-005 replaces them with the nudge.

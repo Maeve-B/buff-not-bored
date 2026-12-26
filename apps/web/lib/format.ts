@@ -77,7 +77,8 @@ export function formatTargetVolume(
   return "—";
 }
 
-function formatRange(range: TargetRange): string {
+/** "8" when a range is really a single number (min === max), "8–12" otherwise. */
+export function formatRange(range: TargetRange): string {
   return range.min === range.max ? `${range.min}` : `${range.min}–${range.max}`;
 }
 
