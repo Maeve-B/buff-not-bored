@@ -16,6 +16,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
 
+  // /lab is a design prototype (prototypes branch, see LAB_NOTES.md): it
+  // lays out its own phone frame and control panel, so skip the real nav.
+  if (pathname?.startsWith("/lab")) return <>{children}</>;
+
   return (
     <div className="min-h-dvh bg-slate-50">
       <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/90 backdrop-blur">
