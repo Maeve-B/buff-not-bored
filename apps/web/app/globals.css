@@ -30,8 +30,18 @@
   --color-border: #626ab4;
   --color-line: #5b9bff;
 
-  --font-headline: var(--font-gabarito), "Gabarito", var(--font-sans);
-  --font-body: var(--font-figtree), "Figtree", var(--font-sans);
+  /*
+   * A custom property whose value starts with var(--font-gabarito) here
+   * resolves to nothing in Chromium — a var() reference needs a literal
+   * token in front of it to survive being re-referenced through a second
+   * custom property (confirmed empirically: swapping the token order
+   * below is what fixed Gabarito/Figtree not rendering at all). next/font
+   * (apps/web/app/lab/layout.tsx) still loads the actual font files and
+   * registers these exact family names — it just isn't referenced here
+   * via its own CSS variable.
+   */
+  --font-headline: "Gabarito", "Gabarito Fallback", var(--font-sans);
+  --font-body: "Figtree", "Figtree Fallback", var(--font-sans);
 }
 
 html,
