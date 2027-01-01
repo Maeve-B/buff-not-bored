@@ -23,7 +23,10 @@ export function ControlPanel({
   onSituationChange: (s: Situation) => void;
 }) {
   return (
-    <div className="flex w-full max-w-md flex-col gap-4 rounded-2xl border border-slate-300 bg-white p-4 text-slate-900 shadow-sm">
+    <div
+      data-testid="control-panel"
+      className="flex w-full max-w-md flex-col gap-4 rounded-2xl border border-slate-300 bg-white p-4 text-slate-900 shadow-sm"
+    >
       <div>
         <p className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">Version</p>
         <div className="flex flex-col gap-1.5">
