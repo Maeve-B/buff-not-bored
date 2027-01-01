@@ -24,7 +24,7 @@ export default function LabHomePage() {
       <ControlPanel version={version} situation={situation} onVersionChange={setVersion} onSituationChange={setSituation} />
       <PhoneFrame>
         {version === "A" && <VersionA data={data} />}
-        {version === "B" && <VersionB data={data} />}
+        {version === "B" && <VersionB key={situation} data={data} />}
         {version === "C" && <VersionC data={data} />}
       </PhoneFrame>
     </div>
