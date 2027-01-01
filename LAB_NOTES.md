@@ -11,12 +11,14 @@ to see screenshots first. Nothing here touches a shipped screen.
 - `apps/web/components/ui/lab/` — `LabButton`, `LabCard`, `LabBadge`: dark-
   theme versions of the three shared components Home uses, same API as
   the real `Button`/`Card`/`Badge`.
-- `apps/web/components/AppShell.tsx` — one added line so `/lab` routes
-  skip the real header/bottom nav and lay out their own frame. Every
-  other route is untouched.
 - `apps/web/app/lab/` — the prototype itself, entirely new, nothing here
-  is reachable from the real app:
-  - `layout.tsx` — loads the Gabarito/Figtree fonts for this subtree only.
+  is reachable from the real app. `AppShell.tsx` and `next.config.mjs`
+  are untouched — everything prototype-only lives in here:
+  - `layout.tsx` — loads the Gabarito/Figtree fonts for this subtree,
+    and renders a fixed full-screen overlay (`z-50`) that sits on top
+    of the real header/bottom nav (still rendered underneath by
+    `AppShell`, just covered) rather than asking `AppShell` to skip
+    `/lab` routes.
   - `home/data.ts` — fake data for seven "situations"; no database or AI.
   - `home/page.tsx` — the control panel + phone frame + whichever version
     is selected.
@@ -31,7 +33,7 @@ to see screenshots first. Nothing here touches a shipped screen.
 | `card` | `#12163A` | ordinary cards |
 | `card-raised` | `#1B2050` | the card that should sit above the page — the main CTA card, chat bubbles |
 | `text` | `#F5F6FA` | body text |
-| `text-quiet` | `#A6ACCE` | secondary/muted text |
+| `text-quiet` | `#A6AACE` | secondary/muted text |
 | `text-on-primary` | `#080B2A` (same as page) | text sitting on a solid primary/secondary button |
 | `primary` | `#FF7A33` (orange) | the one main call-to-action on a screen |
 | `secondary` | `#5B9BFF` (blue) | section labels, links, informational accents |
@@ -42,8 +44,9 @@ Contrast checked against WCAG 2.1 (AA text needs 4.5:1, AA non-text/UI
 needs 3:1) — the full numbers are in the comment above the tokens in
 `globals.css`. Worth having a look at in particular:
 
-- `text` and `text-quiet` both pass comfortably on every surface (8.6:1
-  and up).
+- `text` passes comfortably everywhere (14.2:1 and up). `text-quiet`
+  ranges from 7.8:1 (on a card) to 8.6:1 (on the page) — both well
+  clear of the 4.5:1 minimum.
 - `primary` and `secondary` read best with **dark** text on them, not
   white — that's why `text-on-primary` is the dark navy, not white.
   White text on the orange only reaches 2.6:1; navy text reaches 7.4:1.
@@ -97,8 +100,6 @@ shown up that way.
   `Button`/`Card`/`Badge` (same API) once the real screens are ready to
   take the new look; until then they can keep living alongside the
   originals.
-- The `AppShell` passthrough line can be deleted once `/lab` itself is
-  deleted — it has no other purpose.
 
 **Throwaway, whatever's picked:**
 - Everything under `home/data.ts` (fake data), `ControlPanel.tsx`,
@@ -125,7 +126,3 @@ shown up that way.
 - The "light day" toggle, session picker, and swap-before-accepting
   flows that the real Strength/Today screens have aren't represented
   here at all — this is Home only.
-- In version C, when there's only one node on the line (brand new,
-  setup paused), the line is drawn the full height of the screen below
-  the card — that's by design (an open road ahead), not a bug, but
-  worth a second look once a direction is picked.
