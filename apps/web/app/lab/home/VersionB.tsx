@@ -15,7 +15,9 @@ import { summariseCheckIn, type FakeHomeData } from "./data";
  * question — but every "ask" step here is a real tap, not a pre-filled
  * transcript, since that back-and-forth is version B's whole idea.
  */
-type Step = { kind: "say"; text: string } | { kind: "ask"; prompt: string; options: string[] };
+type Step =
+  | { kind: "say"; text: string; from?: "app" | "you" }
+  | { kind: "ask"; prompt: string; options: string[] };
 
 export function VersionB({ data }: { data: FakeHomeData }) {
   const { steps, cta } = scriptFor(data);
@@ -39,7 +41,9 @@ export function VersionB({ data }: { data: FakeHomeData }) {
       <div className="flex flex-1 flex-col justify-end gap-2 overflow-y-auto pb-2">
         {visible.map(({ step, index, answer }) => (
           <div key={index} className="flex flex-col gap-2">
-            <Bubble from="app">{step.kind === "say" ? step.text : step.prompt}</Bubble>
+            <Bubble from={step.kind === "say" ? (step.from ?? "app") : "app"}>
+              {step.kind === "say" ? step.text : step.prompt}
+            </Bubble>
             {step.kind === "ask" &&
               (answer !== undefined ? (
                 <Bubble from="you">{answer}</Bubble>
@@ -122,7 +126,7 @@ function scriptFor(data: FakeHomeData): { steps: Step[]; cta: { label: string; h
       const summary = data.checkInAnswers ? summariseCheckIn(data.checkInAnswers) : "";
       return {
         steps: [
-          { kind: "say", text: summary },
+          { kind: "say", text: summary, from: "you" },
           { kind: "say", text: `Good to know. ${sessionLine}` },
         ],
         cta: { label: "Start", href: "/lab/home/workout" },
