@@ -7,45 +7,36 @@ import type { FakeHomeData, HistoryNode } from "./data";
 /**
  * Version C — a continuous line runs through recent sessions into today's
  * workout (prototypes branch, /lab only). Structurally a vertical
- * timeline: a single line connects every node, and today's node is the
- * card with the CTA, not a separate block bolted on afterwards. A gap
+ * timeline: a two-column grid keeps every dot and the connecting line in
+ * the same rail, so they line up regardless of how tall any one row is.
+ * The line always ends at the CTA card — whichever node is next to act on
+ * (today's session, or the next one if today's is already done). A gap
  * (returning after time away) is still one continuous line, just with a
  * plain "time passed" marker on it — never a broken streak or a count of
  * days missed (§8.2, no shaming).
  */
 export function VersionC({ data }: { data: FakeHomeData }) {
   const cta = ctaFor(data);
+  const lastIndex = data.history.length - 1;
 
   return (
     <div className="flex h-full flex-col gap-4 p-5">
       <p className="text-center font-headline text-sm font-bold uppercase tracking-widest text-secondary">Buff, Not Bored</p>
-      <div className="relative flex flex-1 flex-col">
-        <div className="absolute left-[15px] top-2 bottom-2 w-0.5 bg-line/40" aria-hidden />
-        <div className="flex flex-col gap-3">
-          {data.history.map((node, i) => (
-            <TimelineRow key={node.id} node={node} isLast={i === data.history.length - 1} cta={cta} />
-          ))}
-        </div>
+      <div className="grid flex-1 grid-cols-[28px_1fr] gap-x-3">
+        {data.history.map((node, i) => (
+          <Row key={node.id} node={node} isCta={i === lastIndex} cta={cta} />
+        ))}
       </div>
     </div>
   );
 }
 
-function TimelineRow({ node, isLast, cta }: { node: HistoryNode; isLast: boolean; cta: ReturnType<typeof ctaFor> }) {
-  if (node.state === "gap") {
-    return (
-      <div className="ml-[3px] flex items-center gap-3 py-1 text-xs text-text-quiet">
-        <div className="h-3 w-3 shrink-0 rounded-full border border-dashed border-line" />
-        <span>Time away — no catching up needed</span>
-      </div>
-    );
-  }
-
-  if (node.state === "today" && isLast) {
+function Row({ node, isCta, cta }: { node: HistoryNode; isCta: boolean; cta: ReturnType<typeof ctaFor> }) {
+  if (isCta) {
     const card = (
-      <LabCard raised className="flex-1 p-5">
+      <LabCard raised className="p-5">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-xs font-bold uppercase tracking-wide text-secondary">{node.label}</p>
+          <p className="text-xs font-bold uppercase tracking-wide text-secondary">{node.label || "Today"}</p>
           {cta.showProgrammeBadge && <LabBadge tone="accent">Your Programme</LabBadge>}
         </div>
         <p className="mt-1 font-headline text-lg font-extrabold">{cta.headline}</p>
@@ -56,30 +47,51 @@ function TimelineRow({ node, isLast, cta }: { node: HistoryNode; isLast: boolean
       </LabCard>
     );
     return (
-      <div className="flex items-start gap-3">
-        <div className="mt-1 h-8 w-8 shrink-0 rounded-full border-2 border-line bg-page" />
-        {cta.href ? (
-          <Link href={cta.href} className="flex-1">
-            {card}
-          </Link>
-        ) : (
-          <div className="flex-1">{card}</div>
-        )}
-      </div>
+      <>
+        <Rail variant="ring" />
+        <div className="pb-3">{cta.href ? <Link href={cta.href}>{card}</Link> : card}</div>
+      </>
     );
   }
 
-  const dotClasses =
-    node.state === "done"
-      ? "border-line bg-line"
-      : node.state === "today"
-        ? "border-line bg-page"
-        : "border-border bg-page";
+  if (node.state === "gap") {
+    return (
+      <>
+        <Rail variant="gap" />
+        <div className="flex items-center pb-3 text-xs text-text-quiet">Time away — no catching up needed</div>
+      </>
+    );
+  }
 
   return (
-    <div className="flex items-center gap-3 py-1">
-      <div className={`h-3 w-3 shrink-0 rounded-full border ${dotClasses}`} />
-      <span className={`text-sm ${node.state === "upcoming" ? "text-text-quiet" : "text-text"}`}>{node.label}</span>
+    <>
+      <Rail variant={node.completedToday ? "check" : node.state === "upcoming" ? "upcoming" : "done"} />
+      <div className={`flex items-center gap-2 pb-3 text-sm ${node.state === "upcoming" ? "text-text-quiet" : "text-text"}`}>
+        {node.label}
+        {node.completedToday && <span className="text-xs font-semibold text-line">· done</span>}
+      </div>
+    </>
+  );
+}
+
+const DOT_CLASSES = {
+  done: "h-3 w-3 border border-line bg-line",
+  check: "h-3 w-3 border border-line bg-line",
+  upcoming: "h-3 w-3 border border-border bg-page",
+  ring: "h-7 w-7 border-2 border-line bg-page",
+  gap: "h-3 w-3 border border-dashed border-line bg-transparent",
+} as const;
+
+/** The rail column: the line runs through its full height, the dot/ring/gap-marker sits centred on it. */
+function Rail({ variant }: { variant: keyof typeof DOT_CLASSES }) {
+  return (
+    <div className="relative flex justify-center">
+      <div className="absolute inset-y-0 w-0.5 bg-line/40" aria-hidden />
+      <div className={`relative z-10 mt-1 shrink-0 rounded-full ${DOT_CLASSES[variant]}`}>
+        {variant === "check" && (
+          <span className="absolute inset-0 flex items-center justify-center text-[8px] font-bold leading-none text-page">✓</span>
+        )}
+      </div>
     </div>
   );
 }

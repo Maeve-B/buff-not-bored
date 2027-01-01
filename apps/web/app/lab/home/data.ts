@@ -38,6 +38,8 @@ export interface HistoryNode {
   id: string;
   label: string;
   state: "done" | "today" | "upcoming" | "gap";
+  /** Marks the node whose workout finished today (version C gives it a check, not just a plain dot). */
+  completedToday?: boolean;
 }
 
 export interface FakeHomeData {
@@ -89,7 +91,7 @@ export function buildFakeHomeData(situation: Situation): FakeHomeData {
         checkInAnswers: { sleep: "well", energy: "high", soreness: "some", pain: false },
         history: [
           ...RECENT_HISTORY,
-          { id: "today", label: "Today", state: "done" },
+          { id: "today", label: "Today", state: "done", completedToday: true },
           { id: "fri", label: "Fri", state: "upcoming" },
         ],
       };
