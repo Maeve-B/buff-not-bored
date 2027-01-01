@@ -1,6 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // Dev-only build-activity badge, never shown in production — off so it
+  // doesn't sit in the corner of every prototype screenshot.
+  devIndicators: false,
   // The domain/db packages are TypeScript source consumed directly from the
   // monorepo workspace (no separate build step) — transpile them here.
   transpilePackages: ["@buff-not-bored/domain", "@buff-not-bored/db"],
