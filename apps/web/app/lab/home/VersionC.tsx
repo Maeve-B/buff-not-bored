@@ -22,7 +22,7 @@ export function VersionC({ data }: { data: FakeHomeData }) {
   return (
     <div className="flex h-full flex-col gap-4 p-5">
       <p className="text-center font-headline text-sm font-bold uppercase tracking-widest text-secondary">Buff, Not Bored</p>
-      <div className="grid flex-1 grid-cols-[28px_1fr] gap-x-3">
+      <div className="grid grid-cols-[28px_1fr] gap-x-3 overflow-y-auto">
         {data.history.map((node, i) => (
           <Row key={node.id} node={node} isCta={i === lastIndex} cta={cta} />
         ))}
@@ -58,7 +58,7 @@ function Row({ node, isCta, cta }: { node: HistoryNode; isCta: boolean; cta: Ret
     return (
       <>
         <Rail variant="gap" />
-        <div className="flex items-center pb-3 text-xs text-text-quiet">Time away — no catching up needed</div>
+        <div className="pb-3 text-xs text-text-quiet">Time away — no catching up needed</div>
       </>
     );
   }
@@ -66,9 +66,9 @@ function Row({ node, isCta, cta }: { node: HistoryNode; isCta: boolean; cta: Ret
   return (
     <>
       <Rail variant={node.completedToday ? "check" : node.state === "upcoming" ? "upcoming" : "done"} />
-      <div className={`flex items-center gap-2 pb-3 text-sm ${node.state === "upcoming" ? "text-text-quiet" : "text-text"}`}>
+      <div className={`pb-3 text-sm ${node.state === "upcoming" ? "text-text-quiet" : "text-text"}`}>
         {node.label}
-        {node.completedToday && <span className="text-xs font-semibold text-line">· done</span>}
+        {node.completedToday && <span className="ml-2 text-xs font-semibold text-line">· done</span>}
       </div>
     </>
   );
@@ -82,12 +82,18 @@ const DOT_CLASSES = {
   gap: "h-3 w-3 border border-dashed border-line bg-transparent",
 } as const;
 
-/** The rail column: the line runs through its full height, the dot/ring/gap-marker sits centred on it. */
+/**
+ * The rail column: the line runs through its full height, the dot/ring/
+ * gap-marker sits centred on it horizontally and flush with the top of
+ * the row — level with the first line of whatever label sits beside it
+ * (both start at the row's top edge; neither is vertically centred
+ * across the row, since rows are no longer stretched to a shared height).
+ */
 function Rail({ variant }: { variant: keyof typeof DOT_CLASSES }) {
   return (
     <div className="relative flex justify-center">
       <div className="absolute inset-y-0 w-0.5 bg-line/40" aria-hidden />
-      <div className={`relative z-10 mt-1 shrink-0 rounded-full ${DOT_CLASSES[variant]}`}>
+      <div className={`relative z-10 mt-0.5 shrink-0 rounded-full ${DOT_CLASSES[variant]}`}>
         {variant === "check" && (
           <span className="absolute inset-0 flex items-center justify-center text-[8px] font-bold leading-none text-page">✓</span>
         )}
