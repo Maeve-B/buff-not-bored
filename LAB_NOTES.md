@@ -55,6 +55,17 @@ Fonts: Gabarito for headlines, Figtree for body text, loaded via Google
 Fonts for this prototype only — the real app still uses the system font
 everywhere else.
 
+**A genuine browser bug, not just a typo:** the first version of the
+`font-headline`/`font-body` tokens chained `var(--font-gabarito), "Gabarito",
+var(--font-sans)` — and Chromium silently fell back to the plain system
+font for the whole value, with no error. Confirmed it's specifically "a
+custom property whose value *starts* with a `var()` reference to another
+custom property" that fails once it's referenced a second time through
+yet another custom property — moving the quoted literal first fixed it
+(`"Gabarito", "Gabarito Fallback", var(--font-sans)`). Worth remembering
+for any future token that chains fonts or other `var()`-referencing
+values.
+
 ## The three versions
 
 Same fake data, three different shapes — not just three palettes:
@@ -114,3 +125,7 @@ shown up that way.
 - The "light day" toggle, session picker, and swap-before-accepting
   flows that the real Strength/Today screens have aren't represented
   here at all — this is Home only.
+- In version C, when there's only one node on the line (brand new,
+  setup paused), the line is drawn the full height of the screen below
+  the card — that's by design (an open road ahead), not a bug, but
+  worth a second look once a direction is picked.
