@@ -8,6 +8,30 @@
   --color-accent-500: #3b82f6;
   --color-accent-600: #2563eb;
   --color-accent-700: #1d4ed8;
+
+  /*
+   * Lab design tokens (prototypes branch, /lab only — see LAB_NOTES.md).
+   * Not used by any shipped screen yet, so existing screens are unaffected.
+   * Contrast checked against WCAG 2.1 (AA normal text is 4.5:1, AA UI/non-text is 3:1):
+   *   page/text       17.81:1   page/text-quiet   8.62:1
+   *   card/text       16.18:1   card/text-quiet   7.83:1
+   *   card-raised/text 14.20:1
+   *   primary/text-on-primary  7.41:1   secondary/text-on-primary 6.94:1
+   *   page/border      3.88:1   card/border        3.53:1  (non-text minimum met)
+   */
+  --color-page: #080b2a;
+  --color-card: #12163a;
+  --color-card-raised: #1b2050;
+  --color-text: #f5f6fa;
+  --color-text-quiet: #a6aace;
+  --color-text-on-primary: #080b2a;
+  --color-primary: #ff7a33;
+  --color-secondary: #5b9bff;
+  --color-border: #626ab4;
+  --color-line: #5b9bff;
+
+  --font-headline: var(--font-gabarito), "Gabarito", var(--font-sans);
+  --font-body: var(--font-figtree), "Figtree", var(--font-sans);
 }
 
 html,
